@@ -41,7 +41,7 @@ function Shape({
     case 'arch':
       return (
         <div
-          className="aspect-[3/4] w-[42%] rounded-t-full rounded-b-2xl shadow-2xl"
+          className="aspect-[3/4] w-[42%] rounded-t-full rounded-b-[4cqw] shadow-2xl"
           style={{ background: body }}
         />
       )
@@ -63,11 +63,11 @@ function Shape({
       )
     case 'stack':
       return (
-        <div className="flex w-1/2 flex-col items-center gap-2">
+        <div className="flex w-1/2 flex-col items-center gap-[2.5cqw]">
           {[0.7, 0.85, 1].map((width) => (
             <div
               key={width}
-              className="h-8 rounded-2xl shadow-xl sm:h-10"
+              className="h-[11cqw] rounded-[3.5cqw] shadow-xl"
               style={{ width: `${width * 100}%`, background: body }}
             />
           ))}
@@ -83,10 +83,14 @@ export function ProductVisual({ product, className, floating = false }: ProductV
     <div
       role="img"
       aria-label={product.name}
-      className={cn('relative isolate grid place-items-center overflow-hidden', className)}
+      className={cn(
+        '@container relative isolate grid place-items-center overflow-hidden',
+        className,
+      )}
       style={{ background: `radial-gradient(120% 90% at 50% 10%, ${from}, ${to}55 70%, ${from})` }}
     >
       <div className="pointer-events-none absolute inset-0 grain" />
+      {/* Shapes are sized in container units (cqw), so they scale from cart thumbnails to hero tiles. */}
       <motion.div
         variants={shapeVariants}
         transition={{ type: 'spring', stiffness: 220, damping: 18 }}

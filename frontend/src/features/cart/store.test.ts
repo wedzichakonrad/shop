@@ -77,3 +77,13 @@ describe('summarizeCart', () => {
     expect(summarizeCart([{ productId: 'nope', quantity: 3 }], CATALOG).items).toEqual([])
   })
 })
+
+describe('cross-tab sync', () => {
+  it('picks up cart changes written by another tab', async () => {
+    const otherTabState = { state: { lines: [{ productId: first.id, quantity: 4 }] }, version: 0 }
+    localStorage.setItem('lumora-cart', JSON.stringify(otherTabState))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'lumora-cart' }))
+
+    await expect.poll(() => cart().lines).toEqual([{ productId: first.id, quantity: 4 }])
+  })
+})

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { useHeaderStore } from '@/components/layout/headerStore'
 import { Icon } from '@/components/ui/Icon'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useProducts } from '@/features/products/api'
@@ -23,6 +24,7 @@ const isSortOption = (value: string | null): value is SortOption =>
 
 export function ShopPage() {
   const [params, setParams] = useSearchParams()
+  const headerHidden = useHeaderStore((state) => state.hidden)
 
   const rawCategory = params.get('kategoria')
   const rawSort = params.get('sort')
@@ -66,7 +68,12 @@ export function ShopPage() {
         </p>
       </header>
 
-      <div className="sticky top-24 z-30 mb-10 flex flex-col gap-4 rounded-3xl bg-canvas/80 py-3 backdrop-blur-lg lg:flex-row lg:items-center lg:justify-between">
+      <motion.div
+        initial={false}
+        animate={{ top: headerHidden ? 12 : 88 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="sticky z-30 -mx-3 mb-10 flex flex-col gap-4 rounded-full bg-canvas/85 p-3 shadow-[0_8px_30px_-12px_rgb(23_20_15/0.15)] backdrop-blur-xl max-lg:rounded-3xl lg:flex-row lg:items-center lg:justify-between"
+      >
         <CategoryFilter
           value={category}
           onChange={(value) => {
@@ -107,7 +114,7 @@ export function ShopPage() {
             </select>
           </label>
         </div>
-      </div>
+      </motion.div>
 
       {error && (
         <p role="alert" className="rounded-3xl bg-red-50 p-6 text-red-800">

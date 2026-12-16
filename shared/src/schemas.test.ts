@@ -41,13 +41,22 @@ describe('createOrderSchema', () => {
     expect(result.success).toBe(true)
   })
 
+  it('normalizes postal codes typed without a dash', () => {
+    const result = createOrderSchema.parse({
+      items: [{ productId: 'p-01', quantity: 1 }],
+      shipping: { ...shipping, postalCode: '00001' },
+      paymentMethod: 'blik',
+    })
+    expect(result.shipping.postalCode).toBe('00-001')
+  })
+
   it('rejects duplicate products and bad postal codes', () => {
     const result = createOrderSchema.safeParse({
       items: [
         { productId: 'p-01', quantity: 1 },
         { productId: 'p-01', quantity: 1 },
       ],
-      shipping: { ...shipping, postalCode: '00001' },
+      shipping: { ...shipping, postalCode: '0001' },
       paymentMethod: 'blik',
     })
     expect(result.success).toBe(false)

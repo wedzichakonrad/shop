@@ -37,7 +37,11 @@ export function RootLayout() {
       </motion.main>
       <Footer />
       <CartDrawer />
-      <ScrollRestoration />
+      <ScrollRestoration
+        // Every fresh page load gets the key "default", so without this a reload or a typed URL
+        // would restore the scroll position of whatever page was loaded first in the tab.
+        getKey={(location) => (location.key === 'default' ? location.pathname : location.key)}
+      />
     </>
   )
 }

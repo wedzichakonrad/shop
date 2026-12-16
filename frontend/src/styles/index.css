@@ -30,7 +30,6 @@
   html {
     @apply bg-canvas text-ink antialiased;
     font-feature-settings: 'ss01', 'cv11';
-    scroll-behavior: smooth;
   }
 
   body {
@@ -46,10 +45,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
     *,
     *::before,
     *::after {

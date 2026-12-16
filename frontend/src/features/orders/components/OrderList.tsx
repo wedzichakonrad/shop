@@ -27,7 +27,7 @@ export function OrderList({ orders, linkTo, showCustomer = false }: OrderListPro
           >
             <Link
               to={linkTo(order)}
-              className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 rounded-3xl bg-surface p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-ink/20 sm:grid-cols-[1.2fr_1fr_auto_auto_auto] sm:p-6"
+              className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 rounded-3xl bg-surface p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-ink/20 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_11rem_7rem_1.25rem] sm:p-6"
             >
               <div>
                 <p className="font-display text-lg">{order.number}</p>
@@ -46,9 +46,11 @@ export function OrderList({ orders, linkTo, showCustomer = false }: OrderListPro
               )}
               <OrderStatusBadge
                 status={order.status}
-                className="max-sm:col-start-2 max-sm:row-start-1"
+                className="justify-self-start max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
               />
-              <p className="font-medium tabular-nums max-sm:hidden">{formatPrice(order.total)}</p>
+              <p className="text-right font-medium tabular-nums max-sm:hidden">
+                {formatPrice(order.total)}
+              </p>
               <Icon
                 name="arrow"
                 className="size-5 text-muted transition-transform group-hover:translate-x-1 max-sm:hidden"

@@ -1,7 +1,7 @@
 import { canCustomerCancel } from '@lumora/shared'
 import { motion } from 'motion/react'
-import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -61,7 +61,16 @@ function CancelOrder({ orderId }: { orderId: number }) {
 export function OrderPage() {
   const id = Number(useParams().id)
   const { data: order, isPending, error } = useOrder(id)
-  const justPlaced = (useLocation().state as { justPlaced?: boolean } | null)?.justPlaced
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Read the "just placed" flag once, then drop it from history so a reload or
+  // a later visit does not thank the customer again.
+  const [justPlaced] = useState(
+    () => (location.state as { justPlaced?: boolean } | null)?.justPlaced === true,
+  )
+  useEffect(() => {
+    if (location.state) void navigate(location.pathname, { replace: true, state: null })
+  }, [location.pathname, location.state, navigate])
 
   if (isPending) return <PageLoader />
   if (isApiError(error, 404) || !order) return <NotFoundPage />
@@ -76,7 +85,7 @@ export function OrderPage() {
         {order.number}
       </nav>
 
-      {justPlaced && (
+      {justPlaced && order.status !== 'cancelled' && (
         <motion.div
           initial={{ opacity: 0, y: -12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

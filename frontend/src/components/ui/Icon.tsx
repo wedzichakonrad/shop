@@ -3,6 +3,7 @@ import type { SVGProps } from 'react'
 const paths = {
   bag: 'M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 1 1 6 0',
   close: 'M6 6l12 12M18 6 6 18',
+  menu: 'M4 8h16M4 16h16',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   arrow: 'M5 12h14m-5-5 5 5-5 5',

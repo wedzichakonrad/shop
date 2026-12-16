@@ -23,6 +23,8 @@ interface CartState {
   closeCart: () => void
 }
 
+const CART_STORAGE_KEY = 'lumora-cart'
+
 const clampQuantity = (quantity: number) => Math.max(0, Math.min(MAX_QUANTITY, quantity))
 
 export const useCartStore = create<CartState>()(
@@ -68,7 +70,7 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: 'lumora-cart',
+      name: CART_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ lines: state.lines }),
     },
@@ -111,4 +113,11 @@ export function summarizeCart(
     total: subtotal + shipping,
     remainingForFreeShipping: Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal),
   }
+}
+
+/** Keeps the cart in sync when it changes in another tab of the same browser. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === CART_STORAGE_KEY) void useCartStore.persist.rehydrate()
+  })
 }

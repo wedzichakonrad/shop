@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
-import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useLogout, useMe } from '@/features/auth/api'
+import { useMe } from '@/features/auth/api'
+import { LogoutButton } from '@/features/auth/components/LogoutButton'
 import { useMyOrders } from '@/features/orders/api'
 import { OrderList } from '@/features/orders/components/OrderList'
 import { formatDate } from '@/lib/format'
@@ -12,8 +12,6 @@ import { formatDate } from '@/lib/format'
 export function AccountPage() {
   const { data: user } = useMe()
   const orders = useMyOrders()
-  const logout = useLogout()
-  const navigate = useNavigate()
 
   if (!user) return null
 
@@ -33,15 +31,7 @@ export function AccountPage() {
             Cześć, <span className="text-accent italic">{user.name}</span>
           </motion.h1>
         </div>
-        <Button
-          variant="secondary"
-          disabled={logout.isPending}
-          onClick={() => {
-            logout.mutate(undefined, { onSuccess: () => void navigate('/') })
-          }}
-        >
-          Wyloguj się
-        </Button>
+        <LogoutButton />
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_320px]">

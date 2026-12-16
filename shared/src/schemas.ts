@@ -42,10 +42,12 @@ export type LoginInput = z.infer<typeof loginSchema>
 export const shippingAddressSchema = z.strictObject({
   fullName: requiredText('Imię i nazwisko', 120),
   street: requiredText('Ulica', 160),
+  // Accepts "00001" as well as "00-001" and always stores the dashed form.
   postalCode: z
     .string()
     .trim()
-    .regex(/^\d{2}-\d{3}$/, { error: 'Kod pocztowy w formacie 00-000' }),
+    .transform((value) => value.replace(/^(\d{2})\s*-?\s*(\d{3})$/, '$1-$2'))
+    .pipe(z.string().regex(/^\d{2}-\d{3}$/, { error: 'Kod pocztowy w formacie 00-000' })),
   city: requiredText('Miasto', 80),
   phone: z
     .string()

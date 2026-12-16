@@ -17,7 +17,11 @@ const options: readonly { value: Value; label: string }[] = [
 
 export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
   return (
-    <div role="radiogroup" aria-label="Kategoria" className="flex flex-wrap gap-2">
+    <div
+      role="radiogroup"
+      aria-label="Kategoria"
+      className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 sm:flex-wrap"
+    >
       {options.map((option) => {
         const isActive = option.value === value
         return (
@@ -30,7 +34,7 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
               onChange(option.value)
             }}
             className={cn(
-              'relative cursor-pointer rounded-full px-4 py-2 text-sm transition-colors',
+              'relative shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors',
               isActive ? 'text-canvas' : 'text-ink hover:bg-ink/5',
             )}
           >

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
@@ -7,6 +7,8 @@ import { homeFor, useMe } from '@/features/auth/api'
 import { useCartStore } from '@/features/cart/store'
 import { useCart } from '@/features/cart/useCart'
 import { cn } from '@/lib/cn'
+
+import { useHeaderStore } from './headerStore'
 
 const links = [
   { to: '/', label: 'Start' },
@@ -16,8 +18,10 @@ const links = [
 
 export function Header() {
   const { scrollY } = useScroll()
-  const [hidden, setHidden] = useState(false)
+  const hidden = useHeaderStore((state) => state.hidden)
+  const setHidden = useHeaderStore((state) => state.setHidden)
   const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const openCart = useCartStore((state) => state.openCart)
   const { count } = useCart()
   const { data: user } = useMe()
@@ -28,19 +32,34 @@ export function Header() {
     setScrolled(current > 12)
   })
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
+  const closeMenu = () => {
+    setMenuOpen(false)
+  }
+
   return (
     <motion.header
-      animate={{ y: hidden ? '-110%' : 0 }}
+      animate={{ y: hidden && !menuOpen ? '-110%' : 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-x-0 top-0 z-40 px-3 pt-3"
     >
       <div
         className={cn(
           'container-page flex h-16 items-center justify-between rounded-full transition-all duration-500',
-          scrolled && 'bg-surface/75 shadow-sm ring-1 ring-line/70 backdrop-blur-xl',
+          (scrolled || menuOpen) && 'bg-surface/75 shadow-sm ring-1 ring-line/70 backdrop-blur-xl',
         )}
       >
-        <Link to="/" className="font-display text-2xl tracking-tight">
+        <Link to="/" onClick={closeMenu} className="font-display text-2xl tracking-tight">
           lumora<span className="text-accent">.</span>
         </Link>
 
@@ -68,6 +87,7 @@ export function Header() {
           ))}
           <Link
             to={user ? homeFor(user) : '/logowanie'}
+            onClick={closeMenu}
             aria-label={user ? `Twoje konto: ${user.name}` : 'Zaloguj się'}
             className="ml-2 flex h-11 items-center gap-2 rounded-full px-2 text-sm transition-colors hover:bg-ink/5 sm:pr-4"
           >
@@ -100,8 +120,70 @@ export function Header() {
               )}
             </AnimatePresence>
           </button>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? 'Zamknij menu' : 'Otwórz menu'}
+            onClick={() => {
+              setMenuOpen((open) => !open)
+            }}
+            className="ml-1 grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:bg-ink/5 sm:hidden"
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={menuOpen ? 'close' : 'menu'}
+                initial={{ rotate: -90, opacity: 0 }}
+                animate={{ rotate: 0, opacity: 1 }}
+                exit={{ rotate: 90, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Icon name={menuOpen ? 'close' : 'menu'} />
+              </motion.span>
+            </AnimatePresence>
+          </button>
         </nav>
       </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.nav
+            id="mobile-menu"
+            aria-label="Menu"
+            initial={{ opacity: 0, y: -12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.98 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-2 origin-top rounded-3xl bg-surface/95 p-3 shadow-xl ring-1 ring-line backdrop-blur-xl sm:hidden"
+          >
+            <ul>
+              {links.map((link, index) => (
+                <motion.li
+                  key={link.to}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.05 + index * 0.05 }}
+                >
+                  <NavLink
+                    to={link.to}
+                    end
+                    onClick={closeMenu}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center justify-between rounded-2xl px-4 py-3 font-display text-2xl',
+                        isActive ? 'bg-ink/5' : 'hover:bg-ink/5',
+                      )
+                    }
+                  >
+                    {link.label}
+                    <Icon name="arrow" className="size-5 text-muted" />
+                  </NavLink>
+                </motion.li>
+              ))}
+            </ul>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </motion.header>
   )
 }

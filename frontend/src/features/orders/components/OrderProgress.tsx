@@ -4,6 +4,8 @@ import { motion } from 'motion/react'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/cn'
 
+const LAST = ORDER_FLOW.length - 1
+
 /** Horizontal tracker of the happy path: pending → paid → processing → shipped → delivered. */
 export function OrderProgress({ status }: { status: OrderStatus }) {
   if (status === 'cancelled') {
@@ -15,26 +17,36 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
   }
 
   const current = ORDER_FLOW.indexOf(status)
-  const progress = current / (ORDER_FLOW.length - 1)
 
   return (
-    <div aria-label={`Postęp zamówienia: ${ORDER_STATUS_LABELS[status]}`} role="img">
-      <div className="relative mx-4 h-1 rounded-full bg-line">
+    <div
+      aria-label={`Postęp zamówienia: ${ORDER_STATUS_LABELS[status]}`}
+      role="img"
+      // The track and the steps share the same inset box, so step i sits exactly at i / LAST
+      // of the track width and the filled bar always ends at the centre of the current step.
+      className="relative mx-3 h-6 sm:h-14"
+    >
+      <div className="absolute inset-x-0 top-2.5 h-1 rounded-full bg-line">
         <motion.div
-          className="absolute inset-y-0 left-0 origin-left rounded-full bg-accent"
-          style={{ width: '100%' }}
+          className="absolute inset-0 origin-left rounded-full bg-accent"
           initial={{ scaleX: 0 }}
-          animate={{ scaleX: progress }}
+          animate={{ scaleX: current / LAST }}
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
         />
       </div>
-      <ol className="-mt-3.5 flex justify-between">
+      <ol>
         {ORDER_FLOW.map((step, index) => {
           const done = index <= current
           return (
             <li
               key={step}
-              className="flex w-0 flex-1 flex-col items-center gap-2 first:items-start last:items-end"
+              style={{ left: `${(index / LAST) * 100}%` }}
+              className={cn(
+                'absolute top-0 flex flex-col gap-2',
+                index === 0 && '-translate-x-3 items-start',
+                index === LAST && 'translate-x-[calc(-100%+0.75rem)] items-end',
+                index !== 0 && index !== LAST && '-translate-x-1/2 items-center',
+              )}
             >
               <motion.span
                 initial={{ scale: 0.4, opacity: 0 }}
@@ -46,7 +58,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
                   damping: 20,
                 }}
                 className={cn(
-                  'grid size-6 place-items-center rounded-full ring-4 ring-canvas',
+                  'grid size-6 place-items-center rounded-full ring-4 ring-surface',
                   done ? 'bg-accent text-white' : 'bg-line',
                 )}
               >
@@ -54,9 +66,8 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
               </motion.span>
               <span
                 className={cn(
-                  'text-center text-xs',
+                  'text-xs whitespace-nowrap max-sm:hidden',
                   done ? 'text-ink' : 'text-muted',
-                  'max-sm:hidden',
                 )}
               >
                 {ORDER_STATUS_LABELS[step]}
