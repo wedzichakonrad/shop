@@ -1,42 +1,80 @@
 # Lumora
 
 Sklep demonstracyjny z ceramiką, oświetleniem i tkaninami od polskich rzemieślników.
-
-## Stack
-
-- **React 19** + **TypeScript 6** (strict, `noUncheckedIndexedAccess`)
-- **Vite 8**, **Tailwind CSS 4**
-- **Motion** (dawniej Framer Motion): przejścia między stronami, layout animations, parallax, scroll progress
-- **React Router 8**: filtry sklepu trzymane w URL
-- **Zustand**: koszyk zapisywany w `localStorage`
-- **Vitest** + **Testing Library**: testy jednostkowe i integracyjne
-- **ESLint** (typescript-eslint strict + type-checked, react-hooks, jsx-a11y, sortowanie importów) + **Prettier**
-
-## Skrypty
-
-| Komenda                 | Opis                                           |
-| ----------------------- | ---------------------------------------------- |
-| `npm run dev`           | serwer deweloperski                            |
-| `npm run build`         | typecheck + build produkcyjny                  |
-| `npm run lint`          | ESLint (zero ostrzeżeń)                        |
-| `npm run format`        | Prettier                                       |
-| `npm test`              | Vitest w trybie watch                          |
-| `npm run test:coverage` | testy z pokryciem                              |
-| `npm run check`         | typecheck + lint + format + testy (np. pod CI) |
-
-## Struktura
+Monorepo z frontendem, backendem i wspólnym pakietem typów.
 
 ```
-src/
-  app/            routing
-  components/     layout (Header, Footer, RootLayout) i prymitywy UI
-  features/
-    products/     dane, typy, filtrowanie/sortowanie, komponenty produktu
-    cart/         store Zustand, podsumowanie koszyka, szuflada koszyka
-  pages/          widoki: start, sklep, produkt, koszyk, 404
-  lib/            formatowanie cen, polska odmiana liczebników
-  test/           setup Vitest i helpery
+frontend/   React 19 + Vite: sklep, koszyk, konto klienta, panel sklepu
+backend/    Hono + SQLite (node:sqlite): API, sesje, zamówienia
+shared/     schematy zod, typy, katalog, statusy zamówień (używane po obu stronach)
 ```
 
-Ceny są trzymane w groszach, żeby uniknąć błędów zaokrągleń. Grafiki produktów są generowane
-z CSS (gradienty i kształty), więc projekt nie zależy od zewnętrznych obrazków.
+## Start
+
+Wymaga Node 24+ (backend korzysta z wbudowanego `node:sqlite` i uruchamia TypeScript bez kompilacji).
+
+```bash
+npm install
+cp backend/.env.example backend/.env   # lokalny config, w tym konto sklepu
+npm run dev                            # API na :3001, frontend na http://localhost:5173
+```
+
+Konto sklepu (panel pod `/panel`) tworzy się przy pierwszym starcie z danych
+`SEED_ADMIN_*` w `backend/.env`. Zmień je przed jakimkolwiek publicznym wdrożeniem.
+
+## Funkcje
+
+- **Sklep:** katalog z API, filtry i wyszukiwarka w URL, stany magazynowe, koszyk w `localStorage`
+- **Konta:** rejestracja, logowanie, sesje w ciasteczku httpOnly, hasła hashowane scryptem
+- **Zamówienia:** ceny i dostępność liczone wyłącznie na serwerze, rezerwacja stanów, historia statusów
+- **Statusy:** `oczekuje na płatność → opłacone → w realizacji → wysłane → dostarczone` oraz `anulowane`.
+  Dozwolone przejścia są zdefiniowane w `shared/src/orders.ts`. Klient może anulować zamówienie
+  do momentu rozpoczęcia realizacji, a po anulowaniu towar wraca na stan.
+- **Panel sklepu:** statystyki, lista wszystkich zamówień z filtrem statusu, zmiana statusu z notatką,
+  wiadomości z formularza kontaktowego
+- **Kontakt:** formularz z walidacją i FAQ
+
+## API
+
+| Metoda  | Ścieżka                        | Dostęp  |
+| ------- | ------------------------------ | ------- |
+| `GET`   | `/api/products`, `/:slug`      | wszyscy |
+| `POST`  | `/api/auth/register`, `/login` | wszyscy |
+| `POST`  | `/api/auth/logout`             | wszyscy |
+| `GET`   | `/api/auth/me`                 | klient  |
+| `GET`   | `/api/orders`, `/:id`          | klient  |
+| `POST`  | `/api/orders`, `/:id/cancel`   | klient  |
+| `POST`  | `/api/contact`                 | wszyscy |
+| `GET`   | `/api/admin/stats`             | sklep   |
+| `GET`   | `/api/admin/orders?status=`    | sklep   |
+| `PATCH` | `/api/admin/orders/:id/status` | sklep   |
+| `GET`   | `/api/admin/messages`          | sklep   |
+
+Błędy mają postać `{ "error": { "message": "...", "fields": { "pole": "komunikat" } } }`.
+
+## Skrypty (z katalogu głównego)
+
+| Komenda                 | Opis                                       |
+| ----------------------- | ------------------------------------------ |
+| `npm run dev`           | backend i frontend jednocześnie            |
+| `npm run build`         | build frontendu                            |
+| `npm start`             | backend w trybie produkcyjnym              |
+| `npm run typecheck`     | TypeScript we wszystkich pakietach         |
+| `npm run lint`          | ESLint (zero ostrzeżeń)                    |
+| `npm run format`        | Prettier                                   |
+| `npm test`              | Vitest (watch) dla wszystkich pakietów     |
+| `npm run test:coverage` | testy z pokryciem                          |
+| `npm run check`         | typecheck + lint + format + testy (pod CI) |
+
+## Testy
+
+- `shared`: maszyna stanów zamówień, schematy walidacji
+- `backend`: testy API na bazie w pamięci (auth, uprawnienia, zamówienia, stany magazynowe)
+- `frontend`: testy integracyjne z Testing Library, które rozmawiają z **prawdziwym API**
+  podpiętym w miejsce `fetch` (`@lumora/backend/testing`), bez mocków odpowiedzi
+
+## Produkcja
+
+`npm run build`, potem w `backend/.env` ustaw `NODE_ENV=production` i `STATIC_DIR=../frontend/dist`.
+Backend serwuje wtedy też zbudowany frontend. Ciasteczka sesji są wtedy oznaczane jako `Secure`,
+więc aplikacja musi działać za HTTPS.

@@ -1,0 +1,21 @@
+{
+  "name": "@lumora/backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@hono/zod-validator": "^0.9.1",
+    "@lumora/shared": "^0.0.0",
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
+  }
+}
