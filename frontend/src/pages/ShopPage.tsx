@@ -62,7 +62,8 @@ export function ShopPage() {
   return (
     <div className="container-page">
       <PageTitle
-        className="pt-10 pb-10"
+        className="pt-4 pb-5 sm:pt-10 sm:pb-10"
+        asideClassName="max-sm:hidden"
         eyebrow="Sklep / Kolekcja Zima 2026"
         count={isPending ? undefined : products.length}
         aside="Ceramika, światło, tkaniny i zapachy. Wszystko z polskich pracowni."
@@ -79,7 +80,9 @@ export function ShopPage() {
         initial={false}
         animate={{ top: headerHidden ? 0 : 84 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="sticky z-30 mb-8 flex flex-col gap-3 border-y border-line bg-canvas/90 py-3 backdrop-blur-xl lg:flex-row lg:items-center lg:justify-between"
+        // Phones: search, a swipeable chip row and the sort line stack in the page flow.
+        // From `lg` up they share one sticky bar.
+        className="z-30 mb-6 flex flex-col gap-4 lg:sticky lg:mb-8 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:border-y lg:border-line lg:bg-canvas/90 lg:py-3 lg:backdrop-blur-xl"
       >
         <CategoryFilter
           counts={counts}
@@ -88,8 +91,8 @@ export function ShopPage() {
             updateParam('kategoria', value, 'all')
           }}
         />
-        <div className="flex gap-2">
-          <label className="relative flex-1">
+        <div className="flex gap-2 max-lg:contents">
+          <label className="relative flex-1 max-lg:order-first">
             <Icon
               name="search"
               className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted"
@@ -102,10 +105,10 @@ export function ShopPage() {
               onChange={(event) => {
                 updateParam('q', event.target.value, '')
               }}
-              className="h-10 w-full rounded-full bg-surface pr-4 pl-10 text-sm ring-1 ring-line outline-none focus:ring-ink lg:w-60"
+              className="h-12 w-full rounded-full bg-surface pr-4 pl-11 ring-1 ring-line outline-none focus:ring-ink lg:h-10 lg:w-60 lg:pl-10 lg:text-sm"
             />
           </label>
-          <label className="relative flex h-10 items-center rounded-full bg-surface pl-4 text-sm ring-1 ring-line focus-within:ring-ink">
+          <label className="relative flex h-10 items-center rounded-full bg-surface pl-4 text-sm ring-1 ring-line focus-within:ring-ink max-lg:h-12 max-lg:justify-end max-lg:rounded-none max-lg:border-y max-lg:border-line max-lg:bg-transparent max-lg:ring-0">
             <span className="text-muted">Sortuj</span>
             <select
               value={sort}
@@ -134,7 +137,7 @@ export function ShopPage() {
         </p>
       )}
       {isPending && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
             <Skeleton key={index} className="aspect-square" />
           ))}

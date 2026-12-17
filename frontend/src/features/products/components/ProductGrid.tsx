@@ -5,7 +5,10 @@ import { ProductCard } from './ProductCard'
 
 export function ProductGrid({ products }: { products: readonly Product[] }) {
   return (
-    <motion.ul layout className="grid gap-x-4 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+    <motion.ul
+      layout
+      className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 lg:grid-cols-4"
+    >
       <AnimatePresence mode="popLayout">
         {products.map((product, index) => (
           <motion.li

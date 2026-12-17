@@ -56,7 +56,7 @@ export function AddToCartButton({
       aria-label={`Dodaj ${productName} do koszyka`}
       onClick={handleClick}
       size={compact ? 'icon' : 'lg'}
-      className={cn(compact && 'size-11', className)}
+      className={cn(compact && 'size-10 sm:size-11', className)}
       {...buttonProps}
     >
       <AnimatePresence mode="popLayout" initial={false}>

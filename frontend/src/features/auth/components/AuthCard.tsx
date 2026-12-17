@@ -22,17 +22,18 @@ export function AuthCard({ mode, next, title, subtitle, children }: AuthCardProp
   ] as const
 
   return (
-    <div className="container-page grid items-center gap-10 pt-6 lg:grid-cols-2 lg:gap-20">
+    <div className="container-page grid items-center gap-5 pt-4 sm:gap-10 sm:pt-6 lg:grid-cols-2 lg:gap-20">
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className="relative flex min-h-[32rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-ink p-8 text-canvas max-lg:hidden"
+        // Below `lg` the panel shrinks to a short banner above the form.
+        className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-ink p-6 text-canvas max-lg:h-36 max-lg:justify-end lg:min-h-[32rem] lg:p-8"
       >
-        <p className="label-mono text-[#f0a582]">Twoje konto Lumora</p>
+        <p className="label-mono text-[#f0a582] max-lg:hidden">Twoje konto Lumora</p>
         <motion.div
           aria-hidden="true"
-          className="@container absolute top-[8%] -right-[18%] flex w-[80%] justify-center"
+          className="@container absolute top-[8%] -right-[18%] flex w-[80%] justify-center max-lg:top-[-30%] max-lg:-right-[6%] max-lg:w-[40%] max-sm:top-[-16%] max-sm:-right-[12%] max-sm:w-[50%]"
           animate={{ rotate: 360 }}
           transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
         >
@@ -43,8 +44,11 @@ export function AuthCard({ mode, next, title, subtitle, children }: AuthCardProp
             glow={false}
           />
         </motion.div>
-        <p className="relative max-w-xs headline text-4xl leading-[1.05]">
-          Historia zamówień, ulubione i szybsze zakupy w jednym miejscu.
+        <p className="relative max-w-[13rem] text-2xl leading-[1.1] font-semibold tracking-tight lg:max-w-xs lg:headline lg:text-4xl lg:leading-[1.05]">
+          <span className="lg:hidden">Historia zamówień i szybsze zakupy.</span>
+          <span className="max-lg:hidden">
+            Historia zamówień, ulubione i szybsze zakupy w jednym miejscu.
+          </span>
         </p>
       </motion.div>
 
@@ -52,7 +56,7 @@ export function AuthCard({ mode, next, title, subtitle, children }: AuthCardProp
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-full max-w-md py-8"
+        className="mx-auto w-full max-w-md lg:py-8"
       >
         <nav
           aria-label="Konto"
@@ -65,7 +69,7 @@ export function AuthCard({ mode, next, title, subtitle, children }: AuthCardProp
               replace
               aria-current={tab.mode === mode ? 'page' : undefined}
               className={cn(
-                'relative rounded-full py-2.5 text-center text-sm font-medium',
+                'relative rounded-full py-3 text-center font-medium sm:py-2.5 sm:text-sm',
                 tab.mode !== mode && 'text-muted hover:text-ink',
               )}
             >
@@ -82,9 +86,11 @@ export function AuthCard({ mode, next, title, subtitle, children }: AuthCardProp
             </Link>
           ))}
         </nav>
-        <h1 className="mt-10 headline text-5xl tracking-[-0.06em] sm:text-6xl">{title}</h1>
-        <p className="mt-3 text-muted">{subtitle}</p>
-        <div className="mt-8">{children}</div>
+        <h1 className="mt-7 headline text-[2.75rem] tracking-[-0.06em] sm:mt-10 sm:text-6xl">
+          {title}
+        </h1>
+        <p className="mt-2 text-muted max-sm:text-lg sm:mt-3">{subtitle}</p>
+        <div className="mt-6 sm:mt-8">{children}</div>
       </motion.div>
     </div>
   )

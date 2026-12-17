@@ -40,17 +40,24 @@ export function CartPage() {
       title="Koszyk"
       count={cart.count}
       aside={
-        <OrderSummaryCard summary={cart}>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            disabled={hasStockProblem}
-            onClick={() => void navigate('/koszyk/dane')}
-            className="group flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Przejdź do płatności
-            <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-1" />
-          </motion.button>
+        <OrderSummaryCard
+          summary={cart}
+          action={
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              disabled={hasStockProblem}
+              onClick={() => void navigate('/koszyk/dane')}
+              className="group flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Przejdź do płatności
+              <Icon
+                name="arrow"
+                className="size-4 transition-transform group-hover:translate-x-1"
+              />
+            </motion.button>
+          }
+        >
           {hasStockProblem && (
             <p className="mt-3 text-sm text-red-700">
               Zmniejsz ilość produktów, których brakuje w magazynie.

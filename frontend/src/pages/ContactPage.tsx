@@ -25,11 +25,11 @@ const CHANNELS = [
     label: 'E-mail ↗',
     value: 'hej@lumora.test',
     href: 'mailto:hej@lumora.test',
-    tone: 'bg-ink text-canvas min-h-32',
+    tone: 'bg-ink text-canvas col-span-2 lg:min-h-32',
   },
   { label: 'Telefon', value: '+48 22 100 20 30', href: 'tel:+48221002030', tone: 'bg-clay' },
-  { label: 'Pracownia', value: 'ul. Spokojna 7, Warszawa', tone: 'bg-sage' },
-  { label: 'Godziny', value: 'Pon–Pt, 9:00–17:00', tone: 'bg-honey' },
+  { label: 'Godziny', value: 'Pon–Pt, 9:00–17:00', short: 'Pon–Pt, 9–17', tone: 'bg-honey' },
+  { label: 'Pracownia', value: 'ul. Spokojna 7, Warszawa', tone: 'bg-sage col-span-2' },
 ] as const
 
 const FAQ = [
@@ -126,7 +126,7 @@ function ContactForm() {
           onSubmit={onSubmit}
           noValidate
           aria-label="Formularz kontaktowy"
-          className="space-y-5 rounded-[2rem] bg-surface p-6 ring-1 ring-line sm:p-9"
+          className="space-y-5 rounded-[2rem] bg-surface p-5 ring-1 ring-line sm:p-9"
         >
           <Alert>{formError}</Alert>
           <fieldset>
@@ -184,12 +184,14 @@ function ContactForm() {
             <button
               type="submit"
               disabled={send.isPending}
-              className="group inline-flex h-14 cursor-pointer items-center gap-3 rounded-full bg-ink pr-3 pl-6 font-semibold text-canvas disabled:opacity-60"
+              className="group inline-flex h-14 cursor-pointer items-center justify-between gap-3 rounded-full bg-ink pr-3 pl-6 font-semibold text-canvas disabled:opacity-60 max-sm:w-full"
             >
               {send.isPending ? 'Wysyłanie…' : 'Wyślij wiadomość'}
               <ArrowCircle />
             </button>
-            <p className="text-sm text-muted">Odpowiadamy w godzinach pracy pracowni.</p>
+            <p className="text-sm text-muted max-sm:hidden">
+              Odpowiadamy w godzinach pracy pracowni.
+            </p>
           </div>
         </motion.form>
       )}
@@ -234,31 +236,31 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 export function ContactPage() {
   return (
     <div className="container-page">
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-10 pb-10">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pt-4 pb-6 sm:gap-y-6 sm:pt-10 sm:pb-10">
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="headline text-[clamp(3.5rem,11vw,10rem)] tracking-[-0.07em]"
+          className="headline text-[clamp(2.75rem,11.5vw,10rem)] tracking-[-0.07em]"
         >
           Porozmawiajmy<span className="text-accent">.</span>
         </motion.h1>
-        <p className="max-w-xs pb-3 leading-snug text-muted">
+        <p className="max-w-xs leading-snug text-muted sm:pb-3">
           Pytanie o produkt, zamówienie albo pomysł na współpracę? Piszemy jak ludzie, nie jak boty.
         </p>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <ContactForm />
-        <aside className="space-y-3">
+        {/* On phones the channels come first, as a compact 2-column mosaic. */}
+        <aside className="grid grid-cols-2 gap-2 max-lg:order-first lg:block lg:space-y-3">
           {CHANNELS.map((channel, index) => (
-            <Reveal key={channel.label} delay={index * 0.06}>
-              <div
-                className={cn(
-                  'flex flex-col justify-between gap-6 rounded-[1.5rem] p-6',
-                  channel.tone,
-                )}
-              >
+            <Reveal
+              key={channel.label}
+              delay={index * 0.06}
+              className={cn('rounded-[1.25rem] lg:rounded-[1.5rem]', channel.tone)}
+            >
+              <div className="flex h-full flex-col justify-between gap-3 p-4 sm:gap-6 sm:p-6">
                 <p
                   className={cn(
                     'label-mono text-[10px]',
@@ -270,12 +272,24 @@ export function ContactPage() {
                 {'href' in channel ? (
                   <a
                     href={channel.href}
-                    className="text-2xl font-semibold tracking-tight hover:opacity-70"
+                    className={cn(
+                      'font-semibold tracking-tight hover:opacity-70 sm:text-2xl',
+                      index === 0 ? 'text-2xl' : 'text-[1.0625rem]',
+                    )}
                   >
                     {channel.value}
                   </a>
                 ) : (
-                  <p className="text-2xl font-semibold tracking-tight">{channel.value}</p>
+                  <p className="text-[1.0625rem] font-semibold tracking-tight sm:text-2xl">
+                    {'short' in channel ? (
+                      <>
+                        <span className="sm:hidden">{channel.short}</span>
+                        <span className="max-sm:hidden">{channel.value}</span>
+                      </>
+                    ) : (
+                      channel.value
+                    )}
+                  </p>
                 )}
               </div>
             </Reveal>
@@ -283,9 +297,9 @@ export function ContactPage() {
         </aside>
       </div>
 
-      <section className="mt-32 grid gap-10 lg:grid-cols-[1fr_2fr]">
+      <section className="mt-20 grid gap-6 sm:mt-32 sm:gap-10 lg:grid-cols-[1fr_2fr]">
         <Reveal>
-          <h2 className="headline text-5xl tracking-[-0.06em] sm:text-6xl">Częste pytania</h2>
+          <h2 className="headline text-4xl tracking-[-0.06em] sm:text-6xl">Częste pytania</h2>
         </Reveal>
         <ul className="border-t border-line">
           {FAQ.map((item) => (

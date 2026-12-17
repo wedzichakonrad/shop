@@ -71,7 +71,7 @@ export function TextField({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn(controlClass, 'h-12', className)}
+        className={cn(controlClass, 'h-14 sm:h-12', className)}
         {...props}
       />
     </FieldShell>

@@ -20,6 +20,14 @@ class IntersectionObserverStub implements IntersectionObserver {
 
 vi.stubGlobal('IntersectionObserver', IntersectionObserverStub)
 vi.stubGlobal('scrollTo', vi.fn())
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe = vi.fn()
+    unobserve = vi.fn()
+    disconnect = vi.fn()
+  },
+)
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -53,4 +61,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.stubGlobal('IntersectionObserver', IntersectionObserverStub)
   vi.stubGlobal('scrollTo', vi.fn())
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
 })

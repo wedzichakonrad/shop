@@ -89,18 +89,23 @@ export function CheckoutPaymentPage() {
       title="Płatność"
       count={cart.count}
       aside={
-        <OrderSummaryCard summary={cart} editableDiscount={false}>
-          <motion.button
-            type="submit"
-            form="payment-form"
-            whileTap={{ scale: 0.97 }}
-            disabled={createOrder.isPending}
-            className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-60"
-          >
-            {createOrder.isPending
-              ? 'Składanie zamówienia…'
-              : `Zamawiam i płacę ${formatPrice(cart.total)}`}
-          </motion.button>
+        <OrderSummaryCard
+          summary={cart}
+          editableDiscount={false}
+          action={
+            <motion.button
+              type="submit"
+              form="payment-form"
+              whileTap={{ scale: 0.97 }}
+              disabled={createOrder.isPending}
+              className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-60"
+            >
+              {createOrder.isPending
+                ? 'Składanie zamówienia…'
+                : `Zamawiam i płacę ${formatPrice(cart.total)}`}
+            </motion.button>
+          }
+        >
           <p className="mt-3 text-xs text-muted">
             To sklep demonstracyjny: żadna płatność nie zostanie pobrana.
           </p>

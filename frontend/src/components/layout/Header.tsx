@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
@@ -11,12 +11,11 @@ import { cn } from '@/lib/cn'
 
 import { useHeaderStore } from './headerStore'
 import { Logo } from './Logo'
+import { MobileMenu } from './MobileMenu'
+import { NAV_LINKS } from './navLinks'
 
-const links = [
-  { to: '/', label: 'Start' },
-  { to: '/sklep', label: 'Sklep' },
-  { to: '/kontakt', label: 'Kontakt' },
-] as const
+const roundButton =
+  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full ring-1 ring-line transition-colors hover:bg-surface'
 
 export function Header() {
   const { scrollY } = useScroll()
@@ -28,6 +27,10 @@ export function Header() {
   const openCart = useCartStore((state) => state.openCart)
   const { count } = useCart()
   const { data: user } = useMe()
+  // Stable, so the menu's open/close effect (focus, scroll lock) runs only when `open` changes.
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false)
+  }, [])
 
   useMotionValueEvent(scrollY, 'change', (current) => {
     const previous = scrollY.getPrevious() ?? 0
@@ -37,10 +40,10 @@ export function Header() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
       // ⌘K / Ctrl+K opens search from anywhere.
       if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
+        setMenuOpen(false)
         setSearchOpen(true)
       }
     }
@@ -50,14 +53,24 @@ export function Header() {
     }
   }, [])
 
-  const closeMenu = () => {
-    setMenuOpen(false)
-  }
+  const countBadge = (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <motion.span
+        key={count}
+        initial={{ y: 14, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: -14, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+      >
+        {count}
+      </motion.span>
+    </AnimatePresence>
+  )
 
   return (
     <>
       <motion.header
-        animate={{ y: hidden && !menuOpen ? '-110%' : 0 }}
+        animate={{ y: hidden ? '-110%' : 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
         className="fixed inset-x-0 top-0 z-40"
       >
@@ -67,26 +80,55 @@ export function Header() {
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           className="overflow-hidden bg-ink text-canvas"
         >
-          <p className="flex h-9 items-center justify-center gap-4 label-mono">
-            Kolekcja Zima 2026 — już w sklepie
-            <Link to="/sklep" className="text-[#f0a582] hover:text-white">
-              Zobacz →
-            </Link>
-          </p>
+          <Link to="/sklep" className="group flex h-9 items-center justify-center gap-3 label-mono">
+            <span>
+              <span className="max-sm:hidden">Kolekcja </span>Zima 2026 — już w sklepie
+            </span>
+            <span className="text-[#f0a582] transition-colors group-hover:text-white">
+              <span className="max-sm:hidden">Zobacz </span>→
+            </span>
+          </Link>
         </motion.div>
 
         <div className="px-3 pt-3">
           <div
             className={cn(
-              'container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center rounded-full transition-all duration-500 max-md:grid-cols-[1fr_auto]',
-              (scrolled || menuOpen) &&
-                'bg-canvas/80 shadow-sm ring-1 ring-line/70 backdrop-blur-xl',
+              'relative container-page flex h-16 items-center gap-2 rounded-full transition-all duration-500',
+              scrolled && 'bg-canvas/80 shadow-sm ring-1 ring-line/70 backdrop-blur-xl',
             )}
           >
+            {/*
+              One set of controls for every breakpoint, rearranged with order/absolute positioning:
+              mobile is [menu][search] logo [account][cart], desktop is logo · nav · [search][account][cart].
+            */}
+            <button
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label="Otwórz menu"
+              onClick={() => {
+                setMenuOpen(true)
+              }}
+              className={cn(roundButton, 'md:hidden')}
+            >
+              <Icon name="menu" className="size-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen(true)
+              }}
+              aria-label="Szukaj produktów"
+              aria-keyshortcuts="Meta+K Control+K"
+              className={cn(roundButton, 'md:ml-auto')}
+            >
+              <Icon name="search" className="size-[18px]" />
+            </button>
+
             <Link
               to="/"
-              onClick={closeMenu}
-              className="text-[1.75rem]"
+              className="text-[1.75rem] max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2 md:order-first"
               aria-label="Lumora, strona główna"
             >
               <Logo />
@@ -94,9 +136,9 @@ export function Header() {
 
             <nav
               aria-label="Główna nawigacja"
-              className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line max-md:hidden"
+              className="absolute left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-surface p-1 ring-1 ring-line max-md:hidden"
             >
-              {links.map((link) => (
+              {NAV_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
@@ -121,123 +163,40 @@ export function Header() {
               ))}
             </nav>
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen(true)
-                }}
-                aria-label="Szukaj produktów"
-                aria-keyshortcuts="Meta+K Control+K"
-                className="grid size-11 cursor-pointer place-items-center rounded-full ring-1 ring-line transition-colors hover:bg-surface"
-              >
-                <Icon name="search" className="size-[18px]" />
-              </button>
-              <Link
-                to={user ? homeFor(user) : '/logowanie'}
-                onClick={closeMenu}
-                aria-label={user ? `Twoje konto: ${user.name}` : 'Zaloguj się'}
-                className="flex h-11 items-center gap-2 rounded-full px-2 text-sm font-medium transition-colors hover:bg-ink/5 sm:pr-3"
-              >
-                {user ? (
-                  <span className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-white">
-                    {user.name.charAt(0).toUpperCase()}
-                  </span>
-                ) : (
-                  <Icon name="user" className="size-5" />
-                )}
-                <span className="max-sm:hidden">
-                  {user ? (user.role === 'admin' ? 'Panel' : 'Konto') : 'Zaloguj'}
+            <Link
+              to={user ? homeFor(user) : '/logowanie'}
+              aria-label={user ? `Twoje konto: ${user.name}` : 'Zaloguj się'}
+              className="flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium ring-1 ring-line transition-colors hover:bg-ink/5 max-md:ml-auto md:w-auto md:px-2 md:pr-3 md:ring-0"
+            >
+              {user ? (
+                <span className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-white">
+                  {user.name.charAt(0).toUpperCase()}
                 </span>
-              </Link>
-              <button
-                type="button"
-                onClick={openCart}
-                aria-label={`Otwórz koszyk, produktów: ${count}`}
-                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-ink pr-1.5 pl-4 text-sm font-medium text-canvas transition-transform hover:scale-[1.03]"
-              >
-                <Icon name="bag" className="size-4" />
-                <span className="max-sm:hidden">Koszyk</span>
-                <span className="relative grid size-8 place-items-center overflow-hidden rounded-full bg-accent font-mono text-xs text-white">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={count}
-                      initial={{ y: 14, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: -14, opacity: 0 }}
-                      transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                    >
-                      {count}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-expanded={menuOpen}
-                aria-controls="mobile-menu"
-                aria-label={menuOpen ? 'Zamknij menu' : 'Otwórz menu'}
-                onClick={() => {
-                  setMenuOpen((open) => !open)
-                }}
-                className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:bg-ink/5 md:hidden"
-              >
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={menuOpen ? 'close' : 'menu'}
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Icon name={menuOpen ? 'close' : 'menu'} />
-                  </motion.span>
-                </AnimatePresence>
-              </button>
-            </div>
-          </div>
+              ) : (
+                <Icon name="user" className="size-5" />
+              )}
+              <span className="max-md:hidden">
+                {user ? (user.role === 'admin' ? 'Panel' : 'Konto') : 'Zaloguj'}
+              </span>
+            </Link>
 
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.nav
-                id="mobile-menu"
-                aria-label="Menu"
-                initial={{ opacity: 0, y: -12, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-2 origin-top rounded-3xl bg-surface/95 p-3 shadow-xl ring-1 ring-line backdrop-blur-xl md:hidden"
-              >
-                <ul>
-                  {links.map((link, index) => (
-                    <motion.li
-                      key={link.to}
-                      initial={{ opacity: 0, x: -16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.05 + index * 0.05 }}
-                    >
-                      <NavLink
-                        to={link.to}
-                        end={link.to === '/'}
-                        onClick={closeMenu}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center justify-between rounded-2xl px-4 py-3 headline text-2xl',
-                            isActive ? 'bg-ink text-canvas' : 'hover:bg-ink/5',
-                          )
-                        }
-                      >
-                        {link.label}
-                        <Icon name="arrow" className="size-5 opacity-60" />
-                      </NavLink>
-                    </motion.li>
-                  ))}
-                </ul>
-              </motion.nav>
-            )}
-          </AnimatePresence>
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Otwórz koszyk, produktów: ${count}`}
+              className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-ink text-sm font-medium text-canvas transition-transform hover:scale-[1.03] md:w-auto md:pr-1.5 md:pl-4"
+            >
+              <Icon name="bag" className="size-[18px] md:size-4" />
+              <span className="max-md:hidden">Koszyk</span>
+              <span className="grid size-6 place-items-center overflow-hidden rounded-full bg-accent font-mono text-[0.6875rem] text-white ring-2 ring-canvas max-md:absolute max-md:-top-1.5 max-md:-right-1.5 md:size-8 md:text-xs md:ring-0">
+                {countBadge}
+              </span>
+            </button>
+          </div>
         </div>
       </motion.header>
+
+      <MobileMenu open={menuOpen} onClose={closeMenu} />
 
       <SearchDialog
         open={searchOpen}

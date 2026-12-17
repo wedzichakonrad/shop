@@ -12,7 +12,7 @@ export function AccountOrdersPage() {
 
   return (
     <section aria-labelledby="orders-heading">
-      <h2 id="orders-heading" className="mb-5 headline text-4xl">
+      <h2 id="orders-heading" className="mb-5 headline text-4xl max-sm:sr-only">
         Zamówienia
       </h2>
       {orders.isPending ? (
@@ -37,7 +37,10 @@ export function AccountOrdersPage() {
           <p className="mt-2 text-muted">Pierwsze zamówienie pojawi się tutaj razem ze statusem.</p>
         </div>
       )}
-      <Link to="/sklep" className="group mt-6 inline-flex items-center gap-2 font-medium">
+      <Link
+        to="/sklep"
+        className="group mt-6 inline-flex items-center gap-2 font-medium max-sm:hidden"
+      >
         Wróć do sklepu
         <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-1" />
       </Link>
