@@ -10,8 +10,9 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Alert } from '@/components/ui/Alert'
+import { ArrowCircle } from '@/components/ui/ArrowCircle'
 import { Button } from '@/components/ui/Button'
-import { TextAreaField, TextField } from '@/components/ui/Field'
+import { onCardField, TextAreaField, TextField } from '@/components/ui/Field'
 import { Icon } from '@/components/ui/Icon'
 import { Reveal } from '@/components/ui/Reveal'
 import { useMe } from '@/features/auth/api'
@@ -20,10 +21,15 @@ import { cn } from '@/lib/cn'
 import { applyServerErrors } from '@/lib/forms'
 
 const CHANNELS = [
-  { label: 'E-mail', value: 'hej@lumora.test', href: 'mailto:hej@lumora.test' },
-  { label: 'Telefon', value: '+48 22 100 20 30', href: 'tel:+48221002030' },
-  { label: 'Pracownia', value: 'ul. Spokojna 7, Warszawa' },
-  { label: 'Godziny', value: 'Pon–Pt, 9:00–17:00' },
+  {
+    label: 'E-mail ↗',
+    value: 'hej@lumora.test',
+    href: 'mailto:hej@lumora.test',
+    tone: 'bg-ink text-canvas min-h-32',
+  },
+  { label: 'Telefon', value: '+48 22 100 20 30', href: 'tel:+48221002030', tone: 'bg-clay' },
+  { label: 'Pracownia', value: 'ul. Spokojna 7, Warszawa', tone: 'bg-sage' },
+  { label: 'Godziny', value: 'Pon–Pt, 9:00–17:00', tone: 'bg-honey' },
 ] as const
 
 const FAQ = [
@@ -101,7 +107,7 @@ function ContactForm() {
           >
             <Icon name="check" className="size-9" />
           </motion.div>
-          <h2 className="mt-6 font-display text-3xl">Wiadomość wysłana</h2>
+          <h2 className="mt-6 headline text-4xl">Wiadomość wysłana</h2>
           <p className="mt-2 text-muted">Odpowiemy najczęściej w ciągu jednego dnia roboczego.</p>
           <Button
             variant="secondary"
@@ -120,7 +126,7 @@ function ContactForm() {
           onSubmit={onSubmit}
           noValidate
           aria-label="Formularz kontaktowy"
-          className="space-y-5 rounded-[2rem] bg-surface p-6 ring-1 ring-line sm:p-10"
+          className="space-y-5 rounded-[2rem] bg-surface p-6 ring-1 ring-line sm:p-9"
         >
           <Alert>{formError}</Alert>
           <fieldset>
@@ -131,7 +137,9 @@ function ContactForm() {
                   key={value}
                   className={cn(
                     'relative cursor-pointer rounded-full px-4 py-2 text-sm ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent',
-                    topic === value ? 'text-canvas ring-ink' : 'ring-line hover:ring-ink/30',
+                    topic === value
+                      ? 'font-medium text-canvas ring-ink'
+                      : 'bg-surface ring-line hover:ring-ink/30',
                   )}
                 >
                   <input type="radio" value={value} className="sr-only" {...register('topic')} />
@@ -151,6 +159,7 @@ function ContactForm() {
             <TextField
               label="Imię"
               autoComplete="name"
+              className={onCardField}
               error={errors.name?.message}
               {...register('name')}
             />
@@ -158,20 +167,30 @@ function ContactForm() {
               label="E-mail"
               type="email"
               autoComplete="email"
+              className={onCardField}
               error={errors.email?.message}
               {...register('email')}
             />
           </div>
           <TextAreaField
             label="Wiadomość"
+            className={onCardField}
             error={errors.message?.message}
-            hint={<span className="tabular-nums">{messageLength} / 2000</span>}
+            aside={<span className="font-mono text-xs text-muted">{messageLength} / 2000</span>}
             maxLength={2000}
             {...register('message')}
           />
-          <Button type="submit" size="lg" disabled={send.isPending} className="w-full sm:w-auto">
-            {send.isPending ? 'Wysyłanie…' : 'Wyślij wiadomość'}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="submit"
+              disabled={send.isPending}
+              className="group inline-flex h-14 cursor-pointer items-center gap-3 rounded-full bg-ink pr-3 pl-6 font-semibold text-canvas disabled:opacity-60"
+            >
+              {send.isPending ? 'Wysyłanie…' : 'Wyślij wiadomość'}
+              <ArrowCircle />
+            </button>
+            <p className="text-sm text-muted">Odpowiadamy w godzinach pracy pracowni.</p>
+          </div>
         </motion.form>
       )}
     </AnimatePresence>
@@ -188,7 +207,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         onClick={() => {
           setOpen((value) => !value)
         }}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left font-display text-xl"
+        className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left text-xl font-semibold tracking-tight"
       >
         {question}
         <motion.span animate={{ rotate: open ? 45 : 0 }} className="shrink-0 text-accent">
@@ -215,33 +234,48 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 export function ContactPage() {
   return (
     <div className="container-page">
-      <header className="py-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-10 pb-10">
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="font-display text-6xl tracking-tight sm:text-8xl"
+          className="headline text-[clamp(3.5rem,11vw,10rem)] tracking-[-0.07em]"
         >
           Porozmawiajmy<span className="text-accent">.</span>
         </motion.h1>
-        <p className="mt-4 max-w-xl text-lg text-muted">
+        <p className="max-w-xs pb-3 leading-snug text-muted">
           Pytanie o produkt, zamówienie albo pomysł na współpracę? Piszemy jak ludzie, nie jak boty.
         </p>
       </header>
 
-      <div className="grid gap-12 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <ContactForm />
         <aside className="space-y-3">
           {CHANNELS.map((channel, index) => (
             <Reveal key={channel.label} delay={index * 0.06}>
-              <div className="rounded-3xl bg-surface p-6 ring-1 ring-line">
-                <p className="text-xs tracking-widest text-muted uppercase">{channel.label}</p>
+              <div
+                className={cn(
+                  'flex flex-col justify-between gap-6 rounded-[1.5rem] p-6',
+                  channel.tone,
+                )}
+              >
+                <p
+                  className={cn(
+                    'label-mono text-[10px]',
+                    index === 0 ? 'text-[#f0a582]' : 'text-ink/60',
+                  )}
+                >
+                  {channel.label}
+                </p>
                 {'href' in channel ? (
-                  <a href={channel.href} className="mt-1 block text-lg hover:text-accent">
+                  <a
+                    href={channel.href}
+                    className="text-2xl font-semibold tracking-tight hover:opacity-70"
+                  >
                     {channel.value}
                   </a>
                 ) : (
-                  <p className="mt-1 text-lg">{channel.value}</p>
+                  <p className="text-2xl font-semibold tracking-tight">{channel.value}</p>
                 )}
               </div>
             </Reveal>
@@ -251,7 +285,7 @@ export function ContactPage() {
 
       <section className="mt-32 grid gap-10 lg:grid-cols-[1fr_2fr]">
         <Reveal>
-          <h2 className="font-display text-4xl tracking-tight sm:text-5xl">Częste pytania</h2>
+          <h2 className="headline text-5xl tracking-[-0.06em] sm:text-6xl">Częste pytania</h2>
         </Reveal>
         <ul className="border-t border-line">
           {FAQ.map((item) => (

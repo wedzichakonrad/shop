@@ -8,6 +8,7 @@ type Value = Category | 'all'
 interface CategoryFilterProps {
   value: Value
   onChange: (value: Value) => void
+  counts?: Partial<Record<Value, number>>
 }
 
 const options: readonly { value: Value; label: string }[] = [
@@ -15,7 +16,7 @@ const options: readonly { value: Value; label: string }[] = [
   ...CATEGORIES.map((category) => ({ value: category, label: CATEGORY_LABELS[category] })),
 ]
 
-export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
+export function CategoryFilter({ value, onChange, counts }: CategoryFilterProps) {
   return (
     <div
       role="radiogroup"
@@ -34,8 +35,8 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
               onChange(option.value)
             }}
             className={cn(
-              'relative shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors',
-              isActive ? 'text-canvas' : 'text-ink hover:bg-ink/5',
+              'relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors',
+              isActive ? 'text-canvas' : 'bg-surface text-ink ring-1 ring-line hover:ring-ink/30',
             )}
           >
             {isActive && (
@@ -46,6 +47,11 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
               />
             )}
             <span className="relative">{option.label}</span>
+            {counts?.[option.value] !== undefined && (
+              <span aria-hidden="true" className="relative font-mono text-[10px] opacity-60">
+                {counts[option.value]}
+              </span>
+            )}
           </button>
         )
       })}

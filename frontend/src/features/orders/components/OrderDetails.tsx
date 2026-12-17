@@ -2,27 +2,31 @@ import { ORDER_STATUS_LABELS, type OrderDetail, PAYMENT_METHOD_LABELS } from '@l
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 
+import { useProducts } from '@/features/products/api'
+import { ProductVisual } from '@/features/products/components/ProductVisual'
 import { formatDateTime, formatPrice } from '@/lib/format'
 
 import { OrderProgress } from './OrderProgress'
 import { OrderStatusBadge } from './OrderStatusBadge'
 
-const card = 'rounded-3xl bg-surface p-6 ring-1 ring-line sm:p-8'
+const card = 'rounded-[1.75rem] bg-surface p-6 ring-1 ring-line sm:p-8'
 
 interface OrderDetailsProps {
   order: OrderDetail
-  /** Extra panel rendered in the sidebar, e.g. cancel button or status controls. */
+  /** Extra panel rendered in the sidebar, e.g. payment, cancel button or status controls. */
   actions?: ReactNode
   showCustomer?: boolean
 }
 
 export function OrderDetails({ order, actions, showCustomer = false }: OrderDetailsProps) {
+  const { data: products = [] } = useProducts()
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted">Zamówienie z {formatDateTime(order.createdAt)}</p>
-          <h1 className="mt-1 font-display text-4xl tracking-tight sm:text-5xl">{order.number}</h1>
+          <p className="label-mono text-muted">Zamówienie z {formatDateTime(order.createdAt)}</p>
+          <h1 className="mt-2 font-mono text-4xl tracking-tight sm:text-5xl">{order.number}</h1>
         </div>
         <OrderStatusBadge status={order.status} className="text-sm" />
       </header>
@@ -31,41 +35,67 @@ export function OrderDetails({ order, actions, showCustomer = false }: OrderDeta
         <OrderProgress status={order.status} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           <section className={card}>
-            <h2 className="font-display text-2xl">Produkty</h2>
+            <h2 className="headline text-3xl">Produkty</h2>
             <ul className="mt-4 divide-y divide-line">
-              {order.items.map((item) => (
-                <li key={item.productId} className="flex justify-between gap-4 py-3">
-                  <span>
-                    {item.productName}{' '}
-                    <span className="text-muted tabular-nums">× {item.quantity}</span>
-                  </span>
-                  <span className="tabular-nums">{formatPrice(item.lineTotal)}</span>
-                </li>
-              ))}
+              {order.items.map((item) => {
+                const product = products.find((candidate) => candidate.id === item.productId)
+                const color = product?.colors.find((candidate) => candidate.id === item.colorId)
+                return (
+                  <li
+                    key={`${item.productId}:${item.colorId ?? ''}`}
+                    className="flex items-center gap-4 py-3"
+                  >
+                    {product && (
+                      <ProductVisual
+                        product={product}
+                        palette={color?.palette}
+                        decorative
+                        className="size-14 shrink-0 rounded-xl"
+                      />
+                    )}
+                    <span className="flex-1">
+                      <span className="font-medium">{item.productName}</span>{' '}
+                      <span className="text-muted">× {item.quantity}</span>
+                      {item.colorName && (
+                        <span className="block label-mono text-[10px] text-muted">
+                          {item.colorName}
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-mono text-sm">{formatPrice(item.lineTotal)}</span>
+                  </li>
+                )
+              })}
             </ul>
-            <dl className="mt-4 space-y-2 border-t border-line pt-4">
+            <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
               <div className="flex justify-between text-muted">
                 <dt>Produkty</dt>
-                <dd className="tabular-nums">{formatPrice(order.subtotal)}</dd>
+                <dd className="font-mono">{formatPrice(order.subtotal)}</dd>
               </div>
+              {order.discount > 0 && (
+                <div className="flex justify-between text-accent">
+                  <dt>Rabat {order.discountCode && `(${order.discountCode})`}</dt>
+                  <dd className="font-mono">−{formatPrice(order.discount)}</dd>
+                </div>
+              )}
               <div className="flex justify-between text-muted">
                 <dt>Dostawa</dt>
-                <dd className="tabular-nums">
+                <dd className="font-mono">
                   {order.shippingCost === 0 ? 'Gratis' : formatPrice(order.shippingCost)}
                 </dd>
               </div>
-              <div className="flex justify-between text-xl">
-                <dt>Razem</dt>
-                <dd className="font-medium tabular-nums">{formatPrice(order.total)}</dd>
+              <div className="flex items-baseline justify-between pt-2 text-base">
+                <dt className="font-semibold">Razem</dt>
+                <dd className="font-mono text-xl">{formatPrice(order.total)}</dd>
               </div>
             </dl>
           </section>
 
           <section className={card}>
-            <h2 className="font-display text-2xl">Historia</h2>
+            <h2 className="headline text-3xl">Historia</h2>
             <ol className="mt-6 space-y-5 border-l border-line pl-6">
               {order.events.toReversed().map((event, index) => (
                 <motion.li
@@ -91,8 +121,15 @@ export function OrderDetails({ order, actions, showCustomer = false }: OrderDeta
           {actions}
           {showCustomer && (
             <section className={card}>
-              <h2 className="font-display text-xl">Klient</h2>
-              <p className="mt-3">{order.customer.name}</p>
+              <h2 className="headline text-2xl">Klient</h2>
+              <p className="mt-3">
+                {order.customer.name}
+                {order.customer.id === null && (
+                  <span className="ml-2 rounded-full bg-field px-2 py-0.5 label-mono text-[10px] text-muted">
+                    Gość
+                  </span>
+                )}
+              </p>
               <a
                 href={`mailto:${order.customer.email}`}
                 className="text-sm text-accent hover:underline"
@@ -102,7 +139,7 @@ export function OrderDetails({ order, actions, showCustomer = false }: OrderDeta
             </section>
           )}
           <section className={card}>
-            <h2 className="font-display text-xl">Dostawa</h2>
+            <h2 className="headline text-2xl">Dostawa</h2>
             <address className="mt-3 leading-relaxed not-italic">
               {order.shipping.fullName}
               <br />
@@ -112,11 +149,11 @@ export function OrderDetails({ order, actions, showCustomer = false }: OrderDeta
               <br />
               <span className="text-muted">tel. {order.shipping.phone}</span>
             </address>
-            <h2 className="mt-6 font-display text-xl">Płatność</h2>
+            <h2 className="mt-6 headline text-2xl">Płatność</h2>
             <p className="mt-2">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</p>
             {order.note && (
               <>
-                <h2 className="mt-6 font-display text-xl">Uwagi</h2>
+                <h2 className="mt-6 headline text-2xl">Uwagi</h2>
                 <p className="mt-2 text-muted">{order.note}</p>
               </>
             )}

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { type LoginInput, loginSchema } from '@lumora/shared'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -40,18 +40,10 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      title="Witaj ponownie"
-      subtitle={
-        <>
-          Nie masz konta?{' '}
-          <Link
-            to={`/rejestracja${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-            className="text-accent underline-offset-4 hover:underline"
-          >
-            Załóż je w minutę
-          </Link>
-        </>
-      }
+      mode="login"
+      next={next}
+      title="Witaj ponownie."
+      subtitle="Zaloguj się, żeby zobaczyć zamówienia."
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <Alert>{formError}</Alert>

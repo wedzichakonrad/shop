@@ -1,10 +1,11 @@
-import { isCategory, type SortOption } from '@lumora/shared'
+import { CATEGORIES, type Category, isCategory, type SortOption } from '@lumora/shared'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { useHeaderStore } from '@/components/layout/headerStore'
 import { Icon } from '@/components/ui/Icon'
+import { PageTitle } from '@/components/ui/PageTitle'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useProducts } from '@/features/products/api'
 import { CategoryFilter } from '@/features/products/components/CategoryFilter'
@@ -38,6 +39,14 @@ export function ShopPage() {
     [allProducts, category, sort, search],
   )
 
+  const counts = useMemo(() => {
+    const result: Partial<Record<Category | 'all', number>> = { all: allProducts?.length ?? 0 }
+    for (const item of CATEGORIES) {
+      result[item] = allProducts?.filter((product) => product.category === item).length ?? 0
+    }
+    return allProducts ? result : undefined
+  }, [allProducts])
+
   const updateParam = (key: string, value: string, defaultValue: string) => {
     setParams(
       (previous) => {
@@ -52,37 +61,35 @@ export function ShopPage() {
 
   return (
     <div className="container-page">
-      <header className="py-12">
-        <motion.h1
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="font-display text-6xl tracking-tight sm:text-8xl"
-        >
-          Kolekcja
-        </motion.h1>
-        <p className="mt-4 text-muted" aria-live="polite">
-          {isPending
-            ? 'Ładowanie…'
-            : `${products.length} ${pluralize(products.length, ['produkt', 'produkty', 'produktów'])}`}
-        </p>
-      </header>
+      <PageTitle
+        className="pt-10 pb-10"
+        eyebrow="Sklep / Kolekcja Zima 2026"
+        count={isPending ? undefined : products.length}
+        aside="Ceramika, światło, tkaniny i zapachy. Wszystko z polskich pracowni."
+      >
+        Kolekcja
+      </PageTitle>
+      <p className="sr-only" aria-live="polite">
+        {isPending
+          ? 'Ładowanie…'
+          : `${products.length} ${pluralize(products.length, ['produkt', 'produkty', 'produktów'])}`}
+      </p>
 
       <motion.div
         initial={false}
-        animate={{ top: headerHidden ? 12 : 88 }}
+        animate={{ top: headerHidden ? 0 : 84 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="sticky z-30 -mx-3 mb-10 flex flex-col gap-4 rounded-full bg-canvas/85 p-3 shadow-[0_8px_30px_-12px_rgb(23_20_15/0.15)] backdrop-blur-xl max-lg:rounded-3xl lg:flex-row lg:items-center lg:justify-between"
+        className="sticky z-30 mb-8 flex flex-col gap-3 border-y border-line bg-canvas/90 py-3 backdrop-blur-xl lg:flex-row lg:items-center lg:justify-between"
       >
         <CategoryFilter
+          counts={counts}
           value={category}
           onChange={(value) => {
             updateParam('kategoria', value, 'all')
           }}
         />
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <label className="relative flex-1">
-            <span className="sr-only">Szukaj produktów</span>
             <Icon
               name="search"
               className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted"
@@ -91,20 +98,21 @@ export function ShopPage() {
               type="search"
               value={search}
               placeholder="Szukaj…"
+              aria-label="Szukaj produktów"
               onChange={(event) => {
                 updateParam('q', event.target.value, '')
               }}
-              className="h-11 w-full rounded-full bg-surface pr-4 pl-10 text-sm ring-1 ring-line outline-none focus:ring-ink lg:w-56"
+              className="h-10 w-full rounded-full bg-surface pr-4 pl-10 text-sm ring-1 ring-line outline-none focus:ring-ink lg:w-60"
             />
           </label>
-          <label>
-            <span className="sr-only">Sortuj</span>
+          <label className="relative flex h-10 items-center rounded-full bg-surface pl-4 text-sm ring-1 ring-line focus-within:ring-ink">
+            <span className="text-muted">Sortuj</span>
             <select
               value={sort}
               onChange={(event) => {
                 updateParam('sort', event.target.value, 'featured')
               }}
-              className="h-11 cursor-pointer rounded-full bg-surface px-4 text-sm ring-1 ring-line outline-none focus:ring-ink"
+              className="h-full cursor-pointer appearance-none bg-transparent pr-9 pl-2 font-medium outline-none"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -112,6 +120,10 @@ export function ShopPage() {
                 </option>
               ))}
             </select>
+            <Icon
+              name="chevron"
+              className="pointer-events-none absolute right-3 size-4 text-muted"
+            />
           </label>
         </div>
       </motion.div>
@@ -122,9 +134,9 @@ export function ShopPage() {
         </p>
       )}
       {isPending && (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <Skeleton key={index} className="aspect-[4/5]" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+            <Skeleton key={index} className="aspect-square" />
           ))}
         </div>
       )}
@@ -137,7 +149,7 @@ export function ShopPage() {
             exit={{ opacity: 0 }}
             className="rounded-3xl border border-dashed border-line py-24 text-center"
           >
-            <p className="font-display text-2xl">Nic tu nie ma</p>
+            <p className="headline text-3xl">Nic tu nie ma</p>
             <p className="mt-2 text-muted">Spróbuj innej frazy lub kategorii.</p>
           </motion.div>
         ) : (

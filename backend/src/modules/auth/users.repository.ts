@@ -38,6 +38,8 @@ export function createUsersRepository(db: Database) {
     'INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
   )
   const countCustomers = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'customer'")
+  const updateProfile = db.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?')
+  const updatePassword = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
 
   return {
     findByEmail(email: string) {
@@ -59,6 +61,12 @@ export function createUsersRepository(db: Database) {
       const user = this.findById(Number(lastInsertRowid))
       if (!user) throw new Error('User was not created')
       return user
+    },
+    updateProfile(id: number, input: { name: string; email: string }) {
+      updateProfile.run(input.name, input.email, id)
+    },
+    updatePassword(id: number, passwordHash: string) {
+      updatePassword.run(passwordHash, id)
     },
     countCustomers() {
       return (countCustomers.get() as { count: number }).count

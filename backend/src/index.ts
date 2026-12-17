@@ -7,7 +7,7 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'
 import { openDatabase } from './db/database.ts'
-import { seedAdmin, seedCatalog } from './db/seed.ts'
+import { seedAdmin, seedCatalog, seedDiscounts } from './db/seed.ts'
 import { createSessionStore } from './modules/auth/sessions.ts'
 import { createUsersRepository } from './modules/auth/users.repository.ts'
 
@@ -15,6 +15,7 @@ const config = loadConfig()
 const db = openDatabase(config.databasePath)
 
 seedCatalog(db)
+seedDiscounts(db)
 createSessionStore(db).purgeExpired()
 
 if (config.seedAdmin) {

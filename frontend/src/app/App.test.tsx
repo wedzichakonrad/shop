@@ -2,6 +2,7 @@ import { CATALOG } from '@lumora/shared'
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { useCartStore } from '@/features/cart/store'
 import { renderApp } from '@/test/renderApp'
 
 const product = CATALOG.find((item) => item.stock > 5)!
@@ -34,6 +35,30 @@ describe('App', () => {
     expect(within(drawer).getByRole('heading', { name: product.name })).toBeInTheDocument()
     expect(within(drawer).getByRole('heading', { name: /Koszyk/ })).toHaveTextContent('(2)')
     expect(screen.getByRole('button', { name: /Otwórz koszyk, produktów: 2/ })).toBeInTheDocument()
+  })
+
+  it('adds the chosen color to the cart', async () => {
+    const colorful = CATALOG.find((item) => item.stock > 0 && item.colors.length > 1)!
+    const second = colorful.colors[1]!
+    const { user } = renderApp(`/produkt/${colorful.slug}`)
+
+    await user.click(await screen.findByRole('radio', { name: second.name }))
+    expect(screen.getByText(second.name, { selector: 'span' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Dodaj ${colorful.name} do koszyka` }))
+
+    const drawer = await screen.findByRole('dialog', { name: 'Koszyk' })
+    expect(within(drawer).getByText(new RegExp(second.name))).toBeInTheDocument()
+    expect(useCartStore.getState().lines).toEqual([
+      { productId: colorful.id, colorId: second.id, quantity: 1 },
+    ])
+  })
+
+  it('finds products with the search dialog', async () => {
+    const { user, router } = renderApp('/')
+    await user.click(screen.getByRole('button', { name: 'Szukaj produktów' }))
+    await user.type(await screen.findByRole('combobox', { name: 'Szukaj produktu' }), product.name)
+    await user.keyboard('{Enter}')
+    await expect.poll(() => router.state.location.pathname).toBe(`/produkt/${product.slug}`)
   })
 
   it('disables buying sold-out products', async () => {

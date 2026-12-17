@@ -2,8 +2,14 @@ import { Outlet, type RouteObject } from 'react-router'
 
 import { RootLayout } from '@/components/layout/RootLayout'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
-import { AccountPage } from '@/pages/AccountPage'
+import { AccountAddressesPage } from '@/pages/account/AccountAddressesPage'
+import { AccountFavoritesPage } from '@/pages/account/AccountFavoritesPage'
+import { AccountLayout } from '@/pages/account/AccountLayout'
+import { AccountOrdersPage } from '@/pages/account/AccountOrdersPage'
+import { AccountProfilePage } from '@/pages/account/AccountProfilePage'
 import { CartPage } from '@/pages/CartPage'
+import { CheckoutDetailsPage } from '@/pages/CheckoutDetailsPage'
+import { CheckoutPaymentPage } from '@/pages/CheckoutPaymentPage'
 import { ContactPage } from '@/pages/ContactPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -22,6 +28,10 @@ export const routes: RouteObject[] = [
       { path: 'sklep', element: <ShopPage /> },
       { path: 'produkt/:slug', element: <ProductPage /> },
       { path: 'koszyk', element: <CartPage /> },
+      { path: 'koszyk/dane', element: <CheckoutDetailsPage /> },
+      { path: 'koszyk/platnosc', element: <CheckoutPaymentPage /> },
+      // Guests open their order with the link token they got after checkout.
+      { path: 'zamowienie/:id', element: <OrderPage /> },
       { path: 'kontakt', element: <ContactPage /> },
       { path: 'logowanie', element: <LoginPage /> },
       { path: 'rejestracja', element: <RegisterPage /> },
@@ -29,9 +39,15 @@ export const routes: RouteObject[] = [
         path: 'konto',
         element: (
           <RequireAuth>
-            <AccountPage />
+            <AccountLayout />
           </RequireAuth>
         ),
+        children: [
+          { index: true, element: <AccountOrdersPage /> },
+          { path: 'dane', element: <AccountProfilePage /> },
+          { path: 'adresy', element: <AccountAddressesPage /> },
+          { path: 'ulubione', element: <AccountFavoritesPage /> },
+        ],
       },
       {
         path: 'konto/zamowienia/:id',

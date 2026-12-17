@@ -46,7 +46,9 @@ export function adminRoutes({ orders, ordersService, users, messages }: AdminDep
       return c.json({ orders: orders.listAll(c.req.valid('query').status) })
     })
     .get('/orders/:id', validate('param', idParam), (c) => {
-      return c.json({ order: ordersService.getForUser(requireAdmin(c), c.req.valid('param').id) })
+      return c.json({
+        order: ordersService.get(c.req.valid('param').id, { user: requireAdmin(c) }),
+      })
     })
     .patch(
       '/orders/:id/status',

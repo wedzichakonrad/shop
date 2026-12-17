@@ -5,6 +5,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 
 import { useCartStore } from '@/features/cart/store'
+import { useCheckoutStore } from '@/features/checkout/store'
 
 class IntersectionObserverStub implements IntersectionObserver {
   readonly root = null
@@ -42,7 +43,9 @@ beforeEach(async () => {
   const { app } = await createTestServer()
   vi.stubGlobal('fetch', createClient(app).fetch)
   localStorage.clear()
-  useCartStore.setState({ lines: [], isOpen: false })
+  useCartStore.setState({ lines: [], discount: null, isOpen: false })
+  sessionStorage.clear()
+  useCheckoutStore.getState().reset()
 })
 
 afterEach(() => {

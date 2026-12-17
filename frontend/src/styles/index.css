@@ -2,15 +2,23 @@
 
 @theme {
   --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --headline: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #f6f3ee;
-  --color-surface: #fffdf9;
-  --color-ink: #17140f;
-  --color-muted: #6f675c;
-  --color-line: #e6dfd4;
-  --color-accent: #d9643a;
-  --color-accent-soft: #fbe4d8;
+  --color-canvas: #f1eee8;
+  --color-surface: #faf8f4;
+  --color-field: #f1eee8;
+  --color-ink: #181613;
+  --color-muted: #6c665d;
+  --color-line: #ddd7cc;
+  --color-accent: #c8411e;
+  --color-accent-soft: #f5dcd0;
+
+  /* Category tiles and info cards. */
+  --color-clay: #ebcdc0;
+  --color-honey: #ead9b8;
+  --color-mist: #d6dde7;
+  --color-sage: #d4e0d7;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -55,7 +63,23 @@
 }
 
 @utility container-page {
-  @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  @apply mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-10;
+}
+
+/* Tight grotesk headings from the design: heavy weight, negative tracking. */
+@utility headline {
+  font-family: var(--headline);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+/* Small upper-case monospace labels: N°001, CERAMIKA, breadcrumbs, prices in summaries. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 @utility grain {

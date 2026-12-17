@@ -58,22 +58,63 @@ export type ShippingAddress = z.infer<typeof shippingAddressSchema>
 
 export const orderItemInputSchema = z.strictObject({
   productId: z.string().min(1).max(64),
+  colorId: z.string().min(1).max(64),
   quantity: z.int().min(1).max(MAX_QUANTITY),
 })
+
+export const discountCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .pipe(
+    z
+      .string()
+      .min(1, { error: 'Wpisz kod rabatowy' })
+      .max(32, { error: 'Kod jest za długi' })
+      .regex(/^[A-Z0-9-]+$/, { error: 'Kod może zawierać tylko litery i cyfry' }),
+  )
 
 export const createOrderSchema = z.strictObject({
   items: z
     .array(orderItemInputSchema)
     .min(1, { error: 'Koszyk jest pusty' })
     .max(50)
-    .refine((items) => new Set(items.map((item) => item.productId)).size === items.length, {
-      error: 'Produkty w zamówieniu nie mogą się powtarzać',
-    }),
+    .refine(
+      (items) =>
+        new Set(items.map((item) => `${item.productId}:${item.colorId}`)).size === items.length,
+      { error: 'Produkty w zamówieniu nie mogą się powtarzać' },
+    ),
+  /** Required for guest checkout; ignored when the customer is logged in. */
+  email: email.optional(),
   shipping: shippingAddressSchema,
   paymentMethod: z.enum(PAYMENT_METHODS),
+  discountCode: discountCodeSchema.optional(),
   note: z.string().trim().max(500).optional(),
 })
 export type CreateOrderInput = z.infer<typeof createOrderSchema>
+
+export const updateProfileSchema = z.strictObject({
+  name: requiredText('Imię', 80),
+  email,
+})
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1, { error: 'Podaj obecne hasło' }).max(128),
+  newPassword: passwordSchema,
+})
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+
+export const savedAddressSchema = z.strictObject({
+  label: requiredText('Nazwa adresu', 40),
+  address: shippingAddressSchema,
+  isDefault: z.boolean().default(false),
+})
+export type SavedAddressInput = z.input<typeof savedAddressSchema>
+
+export const orderAccessQuerySchema = z.object({
+  token: z.string().min(16).max(128).optional(),
+})
 
 export const updateOrderStatusSchema = z.strictObject({
   status: z.enum(ORDER_STATUSES),

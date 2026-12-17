@@ -1,6 +1,7 @@
 import type {
   AdminStats,
   ContactMessage,
+  CreatedOrder,
   CreateOrderInput,
   OrderDetail,
   OrderStatus,
@@ -21,18 +22,21 @@ export const useMyOrders = () =>
     queryFn: async () => (await api.get<{ orders: OrderSummary[] }>('/orders')).orders,
   })
 
-export const useOrder = (id: number) =>
+/** `token` opens guest orders, which have no session to check ownership against. */
+const orderPath = (id: number, action = '', token?: string | null) =>
+  `/orders/${id}${action}${token ? `?token=${encodeURIComponent(token)}` : ''}`
+
+export const useOrder = (id: number, token?: string | null) =>
   useQuery({
     queryKey: queryKeys.order(id),
-    queryFn: async () => (await api.get<OrderResponse>(`/orders/${id}`)).order,
+    queryFn: async () => (await api.get<OrderResponse>(orderPath(id, '', token))).order,
   })
 
 export function useCreateOrder() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: CreateOrderInput) =>
-      (await api.post<OrderResponse>('/orders', input)).order,
-    onSuccess: (order) => {
+    mutationFn: (input: CreateOrderInput) => api.post<CreatedOrder>('/orders', input),
+    onSuccess: ({ order }) => {
       queryClient.setQueryData(queryKeys.order(order.id), order)
       void queryClient.invalidateQueries({ queryKey: queryKeys.myOrders })
     },
@@ -41,10 +45,10 @@ export function useCreateOrder() {
   })
 }
 
-export function useCancelOrder(id: number) {
+function useOrderAction(id: number, action: '/cancel' | '/pay', token?: string | null) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => (await api.post<OrderResponse>(`/orders/${id}/cancel`)).order,
+    mutationFn: async () => (await api.post<OrderResponse>(orderPath(id, action, token))).order,
     onSuccess: (order) => {
       queryClient.setQueryData(queryKeys.order(id), order)
       void queryClient.invalidateQueries({ queryKey: queryKeys.myOrders })
@@ -52,6 +56,12 @@ export function useCancelOrder(id: number) {
     },
   })
 }
+
+export const useCancelOrder = (id: number, token?: string | null) =>
+  useOrderAction(id, '/cancel', token)
+
+/** Demo payment: the API accepts it immediately, there is no real payment gateway. */
+export const usePayOrder = (id: number, token?: string | null) => useOrderAction(id, '/pay', token)
 
 // ---- shop account ----
 

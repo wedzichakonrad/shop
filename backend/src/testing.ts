@@ -1,6 +1,6 @@
 import { createApp } from './app.ts'
 import { openDatabase } from './db/database.ts'
-import { seedAdmin, seedCatalog } from './db/seed.ts'
+import { seedAdmin, seedCatalog, seedDiscounts } from './db/seed.ts'
 import { createUsersRepository } from './modules/auth/users.repository.ts'
 
 export const TEST_ADMIN = {
@@ -13,6 +13,7 @@ export const TEST_ADMIN = {
 export async function createTestServer() {
   const db = openDatabase(':memory:')
   seedCatalog(db)
+  seedDiscounts(db)
   await seedAdmin(createUsersRepository(db), TEST_ADMIN)
   const app = createApp({ db, logErrors: false })
   return { app, db }

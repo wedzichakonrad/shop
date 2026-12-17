@@ -41,7 +41,7 @@ function Stats() {
           <dt className={cn('text-sm', tile.accent ? 'text-canvas/60' : 'text-muted')}>
             {tile.label}
           </dt>
-          <dd className="mt-2 font-display text-3xl tabular-nums sm:text-4xl">
+          <dd className="mt-2 headline text-3xl tabular-nums sm:text-4xl">
             <AnimatedNumber value={tile.value} format={tile.format} />
           </dd>
         </motion.div>

@@ -5,6 +5,7 @@ import type {
   OrderStatus,
   OrderSummary,
   PaymentMethod,
+  PriceBreakdown,
   ShippingAddress,
 } from '@lumora/shared'
 
@@ -13,9 +14,13 @@ import { type Database, now } from '../../db/database.ts'
 interface OrderRow {
   id: number
   number: string
-  user_id: number
+  user_id: number | null
+  email: string
+  access_token_hash: string | null
   status: OrderStatus
   subtotal: number
+  discount: number
+  discount_code: string | null
   shipping_cost: number
   total: number
   payment_method: PaymentMethod
@@ -24,12 +29,15 @@ interface OrderRow {
   created_at: string
   updated_at: string
   customer_name: string
-  customer_email: string
   item_count: number
+  preview_product_id: string | null
+  preview_color_id: string | null
 }
 
 interface ItemRow {
   product_id: string
+  color_id: string | null
+  color_name: string | null
   product_name: string
   unit_price: number
   quantity: number
@@ -41,10 +49,14 @@ interface EventRow {
   created_at: string
 }
 
+// Guests have no user row, so their name comes from the shipping address.
 const SELECT_ORDER = `
-  SELECT o.*, u.name AS customer_name, u.email AS customer_email,
-    (SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_id = o.id) AS item_count
-  FROM orders o JOIN users u ON u.id = o.user_id`
+  SELECT o.*,
+    COALESCE(u.name, json_extract(o.shipping, '$.fullName')) AS customer_name,
+    (SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_id = o.id) AS item_count,
+    (SELECT product_id FROM order_items WHERE order_id = o.id ORDER BY id LIMIT 1) AS preview_product_id,
+    (SELECT color_id FROM order_items WHERE order_id = o.id ORDER BY id LIMIT 1) AS preview_color_id
+  FROM orders o LEFT JOIN users u ON u.id = o.user_id`
 
 const toSummary = (row: OrderRow): OrderSummary => ({
   id: row.id,
@@ -52,14 +64,20 @@ const toSummary = (row: OrderRow): OrderSummary => ({
   status: row.status,
   total: row.total,
   itemCount: row.item_count,
+  paymentMethod: row.payment_method,
   createdAt: row.created_at,
-  customer: { id: row.user_id, name: row.customer_name, email: row.customer_email },
+  customer: { id: row.user_id, name: row.customer_name, email: row.email },
+  preview: row.preview_product_id
+    ? { productId: row.preview_product_id, colorId: row.preview_color_id }
+    : null,
 })
 
 export interface NewOrder {
-  userId: number
-  subtotal: number
-  shippingCost: number
+  userId: number | null
+  email: string
+  accessTokenHash: string | null
+  prices: PriceBreakdown
+  discountCode: string | null
   paymentMethod: PaymentMethod
   shipping: ShippingAddress
   note: string | undefined
@@ -68,12 +86,13 @@ export interface NewOrder {
 
 export function createOrdersRepository(db: Database) {
   const insertOrder = db.prepare(`
-    INSERT INTO orders (user_id, status, subtotal, shipping_cost, total, payment_method, shipping, note, created_at, updated_at)
-    VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`)
+    INSERT INTO orders (user_id, email, access_token_hash, status, subtotal, discount, discount_code,
+      shipping_cost, total, payment_method, shipping, note, created_at, updated_at)
+    VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
   const setNumber = db.prepare('UPDATE orders SET number = ? WHERE id = ?')
-  const insertItem = db.prepare(
-    'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?)',
-  )
+  const insertItem = db.prepare(`
+    INSERT INTO order_items (order_id, product_id, color_id, color_name, product_name, unit_price, quantity)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`)
   const insertEvent = db.prepare(
     'INSERT INTO order_events (order_id, status, note, actor_id, created_at) VALUES (?, ?, ?, ?, ?)',
   )
@@ -82,9 +101,10 @@ export function createOrdersRepository(db: Database) {
   const byUser = db.prepare(`${SELECT_ORDER} WHERE o.user_id = ? ORDER BY o.id DESC`)
   const all = db.prepare(`${SELECT_ORDER} ORDER BY o.id DESC`)
   const byStatus = db.prepare(`${SELECT_ORDER} WHERE o.status = ? ORDER BY o.id DESC`)
-  const itemsOf = db.prepare(
-    'SELECT product_id, product_name, unit_price, quantity FROM order_items WHERE order_id = ? ORDER BY id',
-  )
+  const tokenHash = db.prepare('SELECT access_token_hash FROM orders WHERE id = ?')
+  const itemsOf = db.prepare(`
+    SELECT product_id, color_id, color_name, product_name, unit_price, quantity
+    FROM order_items WHERE order_id = ? ORDER BY id`)
   const eventsOf = db.prepare(
     'SELECT status, note, created_at FROM order_events WHERE order_id = ? ORDER BY id',
   )
@@ -96,6 +116,8 @@ export function createOrdersRepository(db: Database) {
   const items = (orderId: number): OrderItem[] =>
     (itemsOf.all(orderId) as unknown as ItemRow[]).map((row) => ({
       productId: row.product_id,
+      colorId: row.color_id,
+      colorName: row.color_name,
       productName: row.product_name,
       unitPrice: row.unit_price,
       quantity: row.quantity,
@@ -115,9 +137,13 @@ export function createOrdersRepository(db: Database) {
       const createdAt = now()
       const { lastInsertRowid } = insertOrder.run(
         order.userId,
-        order.subtotal,
-        order.shippingCost,
-        order.subtotal + order.shippingCost,
+        order.email,
+        order.accessTokenHash,
+        order.prices.subtotal,
+        order.prices.discount,
+        order.discountCode,
+        order.prices.shipping,
+        order.prices.total,
         order.paymentMethod,
         JSON.stringify(order.shipping),
         order.note ?? null,
@@ -127,12 +153,20 @@ export function createOrdersRepository(db: Database) {
       const id = Number(lastInsertRowid)
       setNumber.run(formatNumber(id, createdAt), id)
       for (const item of order.items) {
-        insertItem.run(id, item.productId, item.productName, item.unitPrice, item.quantity)
+        insertItem.run(
+          id,
+          item.productId,
+          item.colorId,
+          item.colorName,
+          item.productName,
+          item.unitPrice,
+          item.quantity,
+        )
       }
       insertEvent.run(id, 'pending', 'Zamówienie złożone', order.userId, createdAt)
       return id
     },
-    setStatus(orderId: number, status: OrderStatus, actorId: number, note: string | null) {
+    setStatus(orderId: number, status: OrderStatus, actorId: number | null, note: string | null) {
       const at = now()
       updateStatus.run(status, at, orderId)
       insertEvent.run(orderId, status, note, actorId, at)
@@ -144,14 +178,18 @@ export function createOrdersRepository(db: Database) {
         ...toSummary(row),
         items: items(id),
         subtotal: row.subtotal,
+        discount: row.discount,
+        discountCode: row.discount_code,
         shippingCost: row.shipping_cost,
-        paymentMethod: row.payment_method,
         shipping: JSON.parse(row.shipping) as ShippingAddress,
         note: row.note,
         events: events(id),
         updatedAt: row.updated_at,
       }
     },
+    accessTokenHash: (id: number) =>
+      (tokenHash.get(id) as { access_token_hash: string | null } | undefined)?.access_token_hash ??
+      null,
     listForUser: (userId: number) => (byUser.all(userId) as unknown as OrderRow[]).map(toSummary),
     listAll(status?: OrderStatus) {
       const rows = status ? byStatus.all(status) : all.all()

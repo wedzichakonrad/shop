@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { type RegisterInput, registerSchema } from '@lumora/shared'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -41,18 +41,10 @@ export function RegisterPage() {
 
   return (
     <AuthCard
-      title="Załóż konto"
-      subtitle={
-        <>
-          Masz już konto?{' '}
-          <Link
-            to={`/logowanie${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-            className="text-accent underline-offset-4 hover:underline"
-          >
-            Zaloguj się
-          </Link>
-        </>
-      }
+      mode="register"
+      next={next}
+      title="Dołącz do nas."
+      subtitle="Konto zapamięta Twoje zamówienia, adresy i ulubione produkty."
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <Alert>{formError}</Alert>

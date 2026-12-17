@@ -12,7 +12,7 @@ export function Marquee({ items }: MarqueeProps) {
           <span
             key={`${item}-${index}`}
             aria-hidden={index >= items.length}
-            className="flex items-center gap-12 font-display text-2xl whitespace-nowrap italic sm:text-3xl"
+            className="flex items-center gap-12 headline text-2xl whitespace-nowrap italic sm:text-3xl"
           >
             {item}
             <span className="text-accent">✦</span>

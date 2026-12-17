@@ -58,6 +58,10 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cod: 'Za pobraniem',
 }
 
+/** Online methods can be paid right away; cash on delivery is settled by the courier. */
+export const canPayOnline = (order: { status: OrderStatus; paymentMethod: PaymentMethod }) =>
+  order.status === 'pending' && order.paymentMethod !== 'cod'
+
 export function formatOrderNumber(id: number, createdAt: string): string {
   return `LUM-${createdAt.slice(0, 4)}-${String(id).padStart(5, '0')}`
 }

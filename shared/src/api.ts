@@ -13,6 +13,8 @@ export interface PublicUser {
 
 export interface OrderItem {
   productId: string
+  colorId: string | null
+  colorName: string | null
   productName: string
   unitPrice: number
   quantity: number
@@ -31,19 +33,37 @@ export interface OrderSummary {
   status: OrderStatus
   total: number
   itemCount: number
+  paymentMethod: PaymentMethod
   createdAt: string
-  customer: { id: number; name: string; email: string }
+  /** `id` is null for guest orders. */
+  customer: { id: number | null; name: string; email: string }
+  /** First item, used for thumbnails in order lists. */
+  preview: { productId: string; colorId: string | null } | null
 }
 
 export interface OrderDetail extends OrderSummary {
   items: OrderItem[]
   subtotal: number
+  discount: number
+  discountCode: string | null
   shippingCost: number
-  paymentMethod: PaymentMethod
   shipping: ShippingAddress
   note: string | null
   events: OrderEvent[]
   updatedAt: string
+}
+
+/** Returned once, right after a guest places an order; lets them open it without an account. */
+export interface CreatedOrder {
+  order: OrderDetail
+  accessToken: string | null
+}
+
+export interface SavedAddress {
+  id: number
+  label: string
+  address: ShippingAddress
+  isDefault: boolean
 }
 
 export interface ContactMessage extends ContactMessageInput {

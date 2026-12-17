@@ -1,5 +1,5 @@
 import type { LoginInput, PublicUser, RegisterInput } from '@lumora/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, isApiError } from '@/lib/api'
 import { queryKeys } from '@/lib/queryClient'
@@ -23,13 +23,17 @@ export function useMe() {
   })
 }
 
+/** Data that belongs to whoever was logged in must not leak to the next session. */
+function clearPrivateData(queryClient: QueryClient) {
+  for (const key of ['orders', 'admin', 'account']) queryClient.removeQueries({ queryKey: [key] })
+}
+
 function useAuthMutation<Input>(path: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: Input) => (await api.post<AuthResponse>(path, input)).user,
     onSuccess: (user) => {
-      queryClient.removeQueries({ queryKey: ['orders'] })
-      queryClient.removeQueries({ queryKey: ['admin'] })
+      clearPrivateData(queryClient)
       queryClient.setQueryData(queryKeys.me, user)
     },
   })
@@ -43,8 +47,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.post<undefined>('/auth/logout'),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ['orders'] })
-      queryClient.removeQueries({ queryKey: ['admin'] })
+      clearPrivateData(queryClient)
       queryClient.setQueryData(queryKeys.me, null)
     },
   })

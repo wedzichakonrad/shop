@@ -31,7 +31,7 @@ export function RootLayout() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="pt-24"
+        className="pt-[7.5rem]"
       >
         <Outlet />
       </motion.main>

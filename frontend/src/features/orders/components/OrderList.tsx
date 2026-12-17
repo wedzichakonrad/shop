@@ -30,7 +30,7 @@ export function OrderList({ orders, linkTo, showCustomer = false }: OrderListPro
               className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 rounded-3xl bg-surface p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-ink/20 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_11rem_7rem_1.25rem] sm:p-6"
             >
               <div>
-                <p className="font-display text-lg">{order.number}</p>
+                <p className="headline text-lg">{order.number}</p>
                 <p className="text-sm text-muted">{formatDate(order.createdAt)}</p>
               </div>
               {showCustomer ? (

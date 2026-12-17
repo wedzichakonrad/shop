@@ -27,7 +27,7 @@ export function AdminLayout() {
       <header className="flex flex-wrap items-end justify-between gap-6 py-12">
         <div>
           <p className="text-muted">Panel sklepu · {user?.name}</p>
-          <h1 className="font-display text-6xl tracking-tight sm:text-7xl">Panel</h1>
+          <h1 className="headline text-6xl tracking-tight sm:text-7xl">Panel</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <nav

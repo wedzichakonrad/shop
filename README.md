@@ -24,7 +24,13 @@ Konto sklepu (panel pod `/panel`) tworzy się przy pierwszym starcie z danych
 
 ## Funkcje
 
-- **Sklep:** katalog z API, filtry i wyszukiwarka w URL, stany magazynowe, koszyk w `localStorage`
+- **Sklep:** katalog z API, filtry i wyszukiwarka w URL, wyszukiwarka w nagłówku (⌘K), warianty
+  kolorystyczne produktów (`?kolor=` w URL), stany magazynowe, koszyk w `localStorage`
+- **Kasa w 3 krokach:** koszyk → dane → płatność. Działa też **bez konta**: gość dostaje link
+  z tokenem (`/zamowienie/:id?token=…`), przez który podgląda, opłaca (atrapa) i anuluje zamówienie
+- **Kody rabatowe:** liczone na serwerze, demo: `ZIMA10` (−10%) i `WITAJ20` (−20 zł od 100 zł)
+- **Konto:** zamówienia, dane osobowe i zmiana hasła (wylogowuje inne sesje), adresy dostaw
+  (domyślny adres, wybór w kasie), ulubione
 - **Konta:** rejestracja, logowanie, sesje w ciasteczku httpOnly, hasła hashowane scryptem
 - **Zamówienia:** ceny i dostępność liczone wyłącznie na serwerze, rezerwacja stanów, historia statusów
 - **Statusy:** `oczekuje na płatność → opłacone → w realizacji → wysłane → dostarczone` oraz `anulowane`.
@@ -36,19 +42,28 @@ Konto sklepu (panel pod `/panel`) tworzy się przy pierwszym starcie z danych
 
 ## API
 
-| Metoda  | Ścieżka                        | Dostęp  |
-| ------- | ------------------------------ | ------- |
-| `GET`   | `/api/products`, `/:slug`      | wszyscy |
-| `POST`  | `/api/auth/register`, `/login` | wszyscy |
-| `POST`  | `/api/auth/logout`             | wszyscy |
-| `GET`   | `/api/auth/me`                 | klient  |
-| `GET`   | `/api/orders`, `/:id`          | klient  |
-| `POST`  | `/api/orders`, `/:id/cancel`   | klient  |
-| `POST`  | `/api/contact`                 | wszyscy |
-| `GET`   | `/api/admin/stats`             | sklep   |
-| `GET`   | `/api/admin/orders?status=`    | sklep   |
-| `PATCH` | `/api/admin/orders/:id/status` | sklep   |
-| `GET`   | `/api/admin/messages`          | sklep   |
+| Metoda       | Ścieżka                             | Dostęp                        |
+| ------------ | ----------------------------------- | ----------------------------- |
+| `GET`        | `/api/products`, `/:slug`           | wszyscy                       |
+| `POST`       | `/api/auth/register`, `/login`      | wszyscy                       |
+| `POST`       | `/api/auth/logout`                  | wszyscy                       |
+| `GET`        | `/api/auth/me`                      | klient                        |
+| `GET`        | `/api/orders`                       | klient                        |
+| `POST`       | `/api/orders`                       | wszyscy (gość podaje `email`) |
+| `GET`        | `/api/orders/:id?token=`            | właściciel lub token          |
+| `POST`       | `/api/orders/:id/cancel`, `/pay`    | właściciel lub token          |
+| `GET`        | `/api/discounts/:code`              | wszyscy                       |
+| `PATCH`      | `/api/account/profile`              | klient                        |
+| `POST`       | `/api/account/password`             | klient                        |
+| `GET/POST`   | `/api/account/addresses`            | klient                        |
+| `PUT/DELETE` | `/api/account/addresses/:id`        | klient                        |
+| `GET`        | `/api/account/favorites`            | klient                        |
+| `PUT/DELETE` | `/api/account/favorites/:productId` | klient                        |
+| `POST`       | `/api/contact`                      | wszyscy                       |
+| `GET`        | `/api/admin/stats`                  | sklep                         |
+| `GET`        | `/api/admin/orders?status=`         | sklep                         |
+| `PATCH`      | `/api/admin/orders/:id/status`      | sklep                         |
+| `GET`        | `/api/admin/messages`               | sklep                         |
 
 Błędy mają postać `{ "error": { "message": "...", "fields": { "pole": "komunikat" } } }`.
 

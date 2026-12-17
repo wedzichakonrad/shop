@@ -1,4 +1,4 @@
-import { CATALOG, type OrderDetail } from '@lumora/shared'
+import { CATALOG, type CreatedOrder } from '@lumora/shared'
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -8,63 +8,120 @@ import { customer, renderApp, signInAsShop, signUpCustomer } from '@/test/render
 
 const product = CATALOG.find((item) => item.stock > 5)!
 
+const addToCart = (quantity = 1) => {
+  useCartStore
+    .getState()
+    .addItem({ productId: product.id, colorId: product.colors[0].id }, quantity)
+}
+
+type User = ReturnType<typeof renderApp>['user']
+
+async function fillAddress(user: User, form: HTMLElement) {
+  await user.type(within(form).getByLabelText('Ulica i numer'), 'Spokojna 7/3')
+  await user.type(within(form).getByLabelText('Kod pocztowy'), '00001')
+  await user.type(within(form).getByLabelText('Miasto'), 'Warszawa')
+  await user.type(within(form).getByLabelText('Telefon'), '600100200')
+}
+
+const placeOrderButton = () => screen.getByRole('button', { name: /Zamawiam i płacę/ })
+
 describe('checkout', () => {
   it('shows an empty cart', async () => {
     renderApp('/koszyk')
     expect(await screen.findByText('Koszyk jest pusty')).toBeInTheDocument()
   })
 
-  it('asks guests to log in and brings them back to the cart', async () => {
-    useCartStore.getState().addItem(product.id)
+  it('lets a guest order, open the order from its link and pay', async () => {
+    addToCart(2)
     const { user, router } = renderApp('/koszyk')
 
-    const prompt = (await screen.findByRole('heading', { name: 'Prawie gotowe' })).parentElement!
-    await user.click(within(prompt).getByRole('link', { name: 'Zaloguj się' }))
+    await user.click(await screen.findByRole('button', { name: /Przejdź do płatności/ }))
+    const form = await screen.findByRole('form', { name: 'Dane do zamówienia' })
+    await user.click(within(form).getByRole('button', { name: /Dalej: płatność/ }))
+    expect(await within(form).findByText('Podaj poprawny adres e-mail')).toBeInTheDocument()
+    expect(within(form).getByText('Kod pocztowy w formacie 00-000')).toBeInTheDocument()
+
+    await user.type(within(form).getByLabelText('E-mail'), 'gosc@example.com')
+    await user.type(within(form).getByLabelText('Imię i nazwisko'), 'Gość Testowy')
+    await fillAddress(user, form)
+    await user.click(within(form).getByRole('button', { name: /Dalej: płatność/ }))
+
+    expect(await screen.findByText(/00-001 Warszawa/)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /Przelew tradycyjny/ }))
+    await user.click(placeOrderButton())
+
+    expect(await screen.findByText('Dziękujemy za zamówienie!')).toBeInTheDocument()
+    expect(router.state.location.pathname).toMatch(/^\/zamowienie\/\d+$/)
+    expect(router.state.location.search).toMatch(/^\?token=/)
+    expect(useCartStore.getState().lines).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Opłać teraz' }))
+    expect(
+      await screen.findByText('Płatność online przyjęta', { exact: false }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Opłać teraz' })).not.toBeInTheDocument()
+  })
+
+  it('applies a discount code and saves the address for a customer', async () => {
+    await signUpCustomer()
+    addToCart()
+    const { user, router } = renderApp('/koszyk')
+
+    await user.type(await screen.findByRole('textbox', { name: 'Kod rabatowy' }), 'nie-ma')
+    await user.click(screen.getByRole('button', { name: 'Użyj' }))
+    expect(await screen.findByText('Nie znamy takiego kodu')).toBeInTheDocument()
+
+    await user.clear(screen.getByRole('textbox', { name: 'Kod rabatowy' }))
+    await user.type(screen.getByRole('textbox', { name: 'Kod rabatowy' }), 'zima10')
+    await user.click(screen.getByRole('button', { name: 'Użyj' }))
+    expect(await screen.findByText('ZIMA10')).toBeInTheDocument()
+    expect(screen.getByText('Rabat')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Przejdź do płatności/ }))
+    const form = await screen.findByRole('form', { name: 'Dane do zamówienia' })
+    expect(within(form).queryByLabelText('E-mail')).not.toBeInTheDocument()
+    expect(within(form).getByLabelText('Imię i nazwisko')).toHaveValue(customer.name)
+    await fillAddress(user, form)
+    await user.click(within(form).getByLabelText('Zapisz ten adres na koncie'))
+    await user.click(within(form).getByRole('button', { name: /Dalej: płatność/ }))
+    await user.click(await screen.findByRole('button', { name: /Zamawiam i płacę/ }))
+
+    expect(await screen.findByText('Dziękujemy za zamówienie!')).toBeInTheDocument()
+    expect(router.state.location.pathname).toMatch(/^\/konto\/zamowienia\/\d+$/)
+    expect(screen.getByText('Rabat (ZIMA10)')).toBeInTheDocument()
+    await expect
+      .poll(async () => (await api.get<{ addresses: unknown[] }>('/account/addresses')).addresses)
+      .toHaveLength(1)
+  })
+
+  it('brings guests back to checkout after logging in', async () => {
+    addToCart()
+    const { user, router } = renderApp('/koszyk')
+
+    const summary = await screen.findByRole('complementary', { name: 'Podsumowanie' })
+    await user.click(within(summary).getByRole('link', { name: 'Zaloguj się' }))
     expect(router.state.location.pathname).toBe('/logowanie')
 
     await signUpCustomer()
+    await api.post('/auth/logout')
     await user.type(screen.getByLabelText('E-mail'), customer.email)
     await user.type(screen.getByLabelText('Hasło'), customer.password)
     await user.click(screen.getByRole('button', { name: 'Zaloguj się' }))
 
-    await expect.poll(() => router.state.location.pathname).toBe('/koszyk')
+    await expect.poll(() => router.state.location.pathname).toBe('/koszyk/dane')
     expect(await screen.findByRole('form', { name: 'Dane do zamówienia' })).toBeInTheDocument()
-  })
-
-  it('validates the address, places an order and shows its status', async () => {
-    await signUpCustomer()
-    useCartStore.getState().addItem(product.id, 2)
-    const { user, router } = renderApp('/koszyk')
-
-    const form = await screen.findByRole('form', { name: 'Dane do zamówienia' })
-    await user.click(within(form).getByRole('button', { name: /Zamawiam/ }))
-    expect(await within(form).findByText('Kod pocztowy w formacie 00-000')).toBeInTheDocument()
-
-    await user.type(within(form).getByLabelText('Ulica i numer'), 'Spokojna 7/3')
-    await user.type(within(form).getByLabelText('Kod pocztowy'), '00-001')
-    await user.type(within(form).getByLabelText('Miasto'), 'Warszawa')
-    await user.type(within(form).getByLabelText('Telefon'), '600100200')
-    await user.click(within(form).getByLabelText('Przelew tradycyjny'))
-    await user.click(within(form).getByRole('button', { name: /Zamawiam/ }))
-
-    expect(await screen.findByText('Dziękujemy za zamówienie!')).toBeInTheDocument()
-    expect(router.state.location.pathname).toMatch(/^\/konto\/zamowienia\/\d+$/)
-    expect(screen.getAllByText('Oczekuje na płatność').length).toBeGreaterThan(0)
-    expect(screen.getByText('Przelew tradycyjny')).toBeInTheDocument()
-    expect(useCartStore.getState().lines).toEqual([])
   })
 
   it('lets the customer cancel a pending order', async () => {
     await signUpCustomer()
-    useCartStore.getState().addItem(product.id)
-    const { user } = renderApp('/koszyk')
+    addToCart()
+    const { user } = renderApp('/koszyk/dane')
 
     const form = await screen.findByRole('form', { name: 'Dane do zamówienia' })
-    await user.type(within(form).getByLabelText('Ulica i numer'), 'Spokojna 7')
-    await user.type(within(form).getByLabelText('Kod pocztowy'), '00-001')
-    await user.type(within(form).getByLabelText('Miasto'), 'Warszawa')
-    await user.type(within(form).getByLabelText('Telefon'), '600100200')
-    await user.click(within(form).getByRole('button', { name: /Zamawiam/ }))
+    await fillAddress(user, form)
+    await user.click(within(form).getByRole('button', { name: /Dalej: płatność/ }))
+    await user.click(await screen.findByRole('radio', { name: /Za pobraniem/ }))
+    await user.click(placeOrderButton())
 
     await user.click(await screen.findByRole('button', { name: 'Anuluj zamówienie' }))
     await user.click(screen.getByRole('button', { name: 'Tak, anuluj' }))
@@ -82,7 +139,7 @@ describe('accounts', () => {
     await user.type(screen.getByLabelText('Hasło'), 'bardzo-tajne-haslo')
     await user.click(screen.getByRole('button', { name: 'Załóż konto' }))
 
-    expect(await screen.findByRole('heading', { name: /Cześć, Ola/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Cześć, Ola/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/konto')
     expect(await screen.findByText('Nie masz jeszcze zamówień')).toBeInTheDocument()
   })
@@ -110,6 +167,55 @@ describe('accounts', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Nieprawidłowy e-mail lub hasło')
   })
 
+  it('updates personal data from the account', async () => {
+    await signUpCustomer()
+    const { user } = renderApp('/konto/dane')
+    const form = await screen.findByRole('form', { name: 'Dane osobowe' })
+    await user.clear(within(form).getByLabelText('Imię'))
+    await user.type(within(form).getByLabelText('Imię'), 'Aleksandra')
+    await user.click(within(form).getByRole('button', { name: 'Zapisz zmiany' }))
+
+    expect(await within(form).findByText('Zapisano zmiany.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cześć, Aleksandra.')
+  })
+
+  it('adds a saved address and makes the first one default', async () => {
+    await signUpCustomer()
+    const { user } = renderApp('/konto/adresy')
+    await user.click(await screen.findByRole('button', { name: 'Dodaj adres' }))
+    const form = screen.getByRole('form', { name: 'Nowy adres' })
+    await user.type(within(form).getByLabelText('Nazwa adresu'), 'Dom')
+    await user.type(within(form).getByLabelText('Imię i nazwisko'), 'Ola Nowak')
+    await fillAddress(user, form)
+    await user.click(within(form).getByRole('button', { name: 'Zapisz adres' }))
+
+    expect(await screen.findByText('Domyślny')).toBeInTheDocument()
+    expect(screen.getByText(/00-001 Warszawa/)).toBeInTheDocument()
+  })
+
+  it('keeps favorites from the product page in the account', async () => {
+    await signUpCustomer()
+    const { user, router } = renderApp(`/produkt/${product.slug}`)
+    await user.click(
+      await screen.findByRole('button', { name: `Dodaj ${product.name} do ulubionych` }),
+    )
+    expect(
+      await screen.findByRole('button', { name: `Usuń ${product.name} z ulubionych` }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    await router.navigate('/konto/ulubione')
+    const section = await screen.findByRole('region', { name: 'Ulubione' })
+    expect(await within(section).findByRole('heading', { name: product.name })).toBeInTheDocument()
+  })
+
+  it('sends guests to log in when they try to save a favorite', async () => {
+    const { user, router } = renderApp(`/produkt/${product.slug}`)
+    await user.click(
+      await screen.findByRole('button', { name: `Dodaj ${product.name} do ulubionych` }),
+    )
+    expect(router.state.location.pathname).toBe('/logowanie')
+  })
+
   it('redirects guests away from the account page', async () => {
     const { router } = renderApp('/konto')
     await expect.poll(() => router.state.location.pathname).toBe('/logowanie')
@@ -126,8 +232,8 @@ describe('accounts', () => {
 describe('shop panel', () => {
   it('moves a customer order through its statuses', async () => {
     await signUpCustomer()
-    const { order } = await api.post<{ order: OrderDetail }>('/orders', {
-      items: [{ productId: product.id, quantity: 1 }],
+    const { order } = await api.post<CreatedOrder>('/orders', {
+      items: [{ productId: product.id, colorId: product.colors[0].id, quantity: 1 }],
       paymentMethod: 'blik',
       shipping: {
         fullName: 'Ola Nowak',
@@ -171,5 +277,24 @@ describe('shop panel', () => {
       await screen.findByText('Szukamy ceramiki do kawiarni na Mokotowie.'),
     ).toBeInTheDocument()
     expect(screen.getByText('jan@example.com')).toBeInTheDocument()
+  })
+
+  it('marks guest orders in the order details', async () => {
+    const { order } = await api.post<CreatedOrder>('/orders', {
+      items: [{ productId: product.id, colorId: product.colors[0].id, quantity: 1 }],
+      email: 'gosc@example.com',
+      paymentMethod: 'cod',
+      shipping: {
+        fullName: 'Gość Testowy',
+        street: 'Spokojna 7',
+        postalCode: '00-001',
+        city: 'Warszawa',
+        phone: '600100200',
+      },
+    })
+    await signInAsShop()
+    renderApp(`/panel/zamowienia/${order.id}`)
+    expect(await screen.findByText('Gość')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'gosc@example.com' })).toBeInTheDocument()
   })
 })

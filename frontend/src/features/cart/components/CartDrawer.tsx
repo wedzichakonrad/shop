@@ -14,7 +14,7 @@ import { FreeShippingProgress } from './FreeShippingProgress'
 export function CartDrawer() {
   const isOpen = useCartStore((state) => state.isOpen)
   const closeCart = useCartStore((state) => state.closeCart)
-  const { items, subtotal, count } = useCart()
+  const { items, subtotal, discount, count } = useCart()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -55,8 +55,11 @@ export function CartDrawer() {
             transition={{ type: 'spring', stiffness: 320, damping: 34 }}
           >
             <header className="flex items-center justify-between border-b border-line px-6 py-5">
-              <h2 className="font-display text-2xl">
-                Koszyk <span className="text-muted tabular-nums">({count})</span>
+              <h2 className="headline text-3xl">
+                Koszyk{' '}
+                <span className="align-super font-mono text-xs font-normal tracking-normal text-accent">
+                  ({count})
+                </span>
               </h2>
               <Button
                 ref={closeButtonRef}
@@ -79,7 +82,7 @@ export function CartDrawer() {
                 >
                   <Icon name="bag" className="size-8" />
                 </motion.div>
-                <p className="font-display text-xl">Twój koszyk jest pusty</p>
+                <p className="headline text-2xl">Twój koszyk jest pusty</p>
                 <p className="text-sm text-muted">Znajdź coś, co rozjaśni Twój dom.</p>
                 <Link
                   to="/sklep"
@@ -92,26 +95,30 @@ export function CartDrawer() {
             ) : (
               <>
                 <div className="px-6 pt-5">
-                  <FreeShippingProgress subtotal={subtotal} />
+                  <FreeShippingProgress subtotal={subtotal - discount} />
                 </div>
                 <ul className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
                   <AnimatePresence initial={false}>
                     {items.map((item) => (
-                      <CartLineItem key={item.productId} item={item} onNavigate={closeCart} />
+                      <CartLineItem
+                        key={`${item.productId}:${item.colorId}`}
+                        item={item}
+                        onNavigate={closeCart}
+                      />
                     ))}
                   </AnimatePresence>
                 </ul>
                 <footer className="space-y-4 border-t border-line px-6 py-5">
                   <div className="flex justify-between text-lg">
                     <span>Suma</span>
-                    <span className="font-medium tabular-nums">{formatPrice(subtotal)}</span>
+                    <span className="font-mono">{formatPrice(subtotal)}</span>
                   </div>
                   <Link
                     to="/koszyk"
                     onClick={closeCart}
-                    className="group flex h-14 items-center justify-center gap-2 rounded-full bg-ink text-canvas transition-colors hover:bg-ink/90"
+                    className="group flex h-14 items-center justify-center gap-2 rounded-full bg-accent font-medium text-white transition-colors hover:bg-accent/90"
                   >
-                    Przejdź do kasy
+                    Przejdź do koszyka
                     <Icon
                       name="arrow"
                       className="size-5 transition-transform group-hover:translate-x-1"

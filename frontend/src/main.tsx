@@ -1,5 +1,6 @@
-import '@fontsource-variable/inter-tight'
-import '@fontsource-variable/fraunces'
+import '@fontsource-variable/inter-tight/wght.css'
+import '@fontsource-variable/inter-tight/wght-italic.css'
+import '@fontsource-variable/jetbrains-mono'
 import './styles/index.css'
 
 import { StrictMode } from 'react'

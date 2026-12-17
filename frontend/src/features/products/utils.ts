@@ -1,4 +1,4 @@
-import type { Category, Product, SortOption } from '@lumora/shared'
+import { type Category, CATEGORY_LABELS, type Product, type SortOption } from '@lumora/shared'
 
 export interface ProductQuery {
   category: Category | 'all'
@@ -30,7 +30,8 @@ export function queryProducts(products: readonly Product[], query: ProductQuery)
     const matchesSearch =
       needle === '' ||
       normalize(product.name).includes(needle) ||
-      normalize(product.tagline).includes(needle)
+      normalize(product.tagline).includes(needle) ||
+      normalize(CATEGORY_LABELS[product.category]).includes(needle)
     return matchesCategory && matchesSearch
   })
 

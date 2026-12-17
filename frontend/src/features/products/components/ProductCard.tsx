@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, type Product } from '@lumora/shared'
+import { CATEGORY_LABELS, formatProductNumber, type Product } from '@lumora/shared'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
 
@@ -6,13 +6,16 @@ import { AddToCartButton } from '@/features/cart/components/AddToCartButton'
 import { formatPrice } from '@/lib/format'
 
 import { ProductVisual } from './ProductVisual'
-import { Rating } from './Rating'
 
 interface ProductCardProps {
   product: Product
+  /** Hide the catalog number, e.g. in the "Nowości" row on the home page. */
+  showNumber?: boolean
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, showNumber = true }: ProductCardProps) {
+  const soldOut = product.stock === 0
+
   return (
     <motion.article
       layout
@@ -23,44 +26,53 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       <Link
         to={`/produkt/${product.slug}`}
-        className="relative block overflow-hidden rounded-3xl"
+        className="relative block overflow-hidden rounded-[1.75rem]"
         aria-label={`${product.name}, ${formatPrice(product.price)}`}
       >
         <ProductVisual
           product={product}
-          className="aspect-[4/5] transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"
+          className="aspect-square transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"
         />
-        {product.stock === 0 ? (
-          <span className="absolute top-4 left-4 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-canvas backdrop-blur">
+        {showNumber && (
+          <span className="absolute top-4 left-4 label-mono text-ink/70">
+            {formatProductNumber(product.number)}
+          </span>
+        )}
+        {soldOut ? (
+          <span className="absolute top-3.5 right-3.5 rounded-full bg-ink px-2.5 py-1 label-mono text-[10px] text-canvas">
             Wyprzedane
           </span>
         ) : (
           product.isNew && (
-            <span className="absolute top-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-medium backdrop-blur">
+            <span
+              className={`absolute top-3.5 rounded-full bg-accent px-2.5 py-1 label-mono text-[10px] text-white ${showNumber ? 'right-3.5' : 'left-3.5'}`}
+            >
               Nowość
             </span>
           )
         )}
       </Link>
 
-      <div className="absolute right-4 bottom-[6.5rem] translate-y-3 opacity-0 transition duration-500 ease-out-expo group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100">
-        <AddToCartButton
-          productId={product.id}
-          productName={product.name}
-          disabled={product.stock === 0}
-          className="shadow-lg"
-        />
-      </div>
+      {!soldOut && (
+        <div className="absolute right-3.5 bottom-[4.25rem] transition duration-500 ease-out-expo group-hover:scale-110">
+          <AddToCartButton
+            compact
+            productId={product.id}
+            colorId={product.colors[0].id}
+            productName={product.name}
+            className="shadow-lg"
+          />
+        </div>
+      )}
 
-      <div className="mt-4 flex items-start justify-between gap-4">
+      <div className="mt-3.5 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs tracking-widest text-muted uppercase">
+          <h3 className="font-semibold tracking-tight">{product.name}</h3>
+          <p className="mt-1 label-mono text-[10px] text-muted">
             {CATEGORY_LABELS[product.category]}
           </p>
-          <h3 className="mt-1 font-display text-xl">{product.name}</h3>
-          <Rating value={product.rating} />
         </div>
-        <p className="font-medium tabular-nums">{formatPrice(product.price)}</p>
+        <p className="font-mono text-sm whitespace-nowrap">{formatPrice(product.price)}</p>
       </div>
     </motion.article>
   )

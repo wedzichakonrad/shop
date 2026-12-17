@@ -13,13 +13,16 @@ interface ProductRow {
   rating: number
   is_new: number
   stock: number
-  palette: string
   shape: ProductShape
-  details: string
+  position: number
+  colors: string
+  specs: string
+  care: string
 }
 
 const toProduct = (row: ProductRow): Product => ({
   id: row.id,
+  number: row.position + 1,
   slug: row.slug,
   name: row.name,
   tagline: row.tagline,
@@ -29,9 +32,10 @@ const toProduct = (row: ProductRow): Product => ({
   rating: row.rating,
   isNew: row.is_new === 1,
   stock: row.stock,
-  palette: JSON.parse(row.palette) as Product['palette'],
   shape: row.shape,
-  details: JSON.parse(row.details) as string[],
+  colors: JSON.parse(row.colors) as Product['colors'],
+  specs: JSON.parse(row.specs) as Product['specs'],
+  care: row.care,
 })
 
 export function createProductsRepository(db: Database) {

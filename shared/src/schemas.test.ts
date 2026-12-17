@@ -34,7 +34,7 @@ describe('registerSchema', () => {
 describe('createOrderSchema', () => {
   it('accepts a valid order', () => {
     const result = createOrderSchema.safeParse({
-      items: [{ productId: 'p-01', quantity: 2 }],
+      items: [{ productId: 'p-01', colorId: 'glina', quantity: 2 }],
       shipping,
       paymentMethod: 'blik',
     })
@@ -43,7 +43,7 @@ describe('createOrderSchema', () => {
 
   it('normalizes postal codes typed without a dash', () => {
     const result = createOrderSchema.parse({
-      items: [{ productId: 'p-01', quantity: 1 }],
+      items: [{ productId: 'p-01', colorId: 'glina', quantity: 1 }],
       shipping: { ...shipping, postalCode: '00001' },
       paymentMethod: 'blik',
     })
@@ -53,8 +53,8 @@ describe('createOrderSchema', () => {
   it('rejects duplicate products and bad postal codes', () => {
     const result = createOrderSchema.safeParse({
       items: [
-        { productId: 'p-01', quantity: 1 },
-        { productId: 'p-01', quantity: 1 },
+        { productId: 'p-01', colorId: 'glina', quantity: 1 },
+        { productId: 'p-01', colorId: 'glina', quantity: 1 },
       ],
       shipping: { ...shipping, postalCode: '0001' },
       paymentMethod: 'blik',

@@ -2,6 +2,7 @@ import { MAX_QUANTITY } from '@lumora/shared'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { Icon } from '@/components/ui/Icon'
+import { cn } from '@/lib/cn'
 
 interface QuantityStepperProps {
   value: number
@@ -9,6 +10,7 @@ interface QuantityStepperProps {
   label: string
   min?: number
   max?: number
+  size?: 'md' | 'lg'
 }
 
 export function QuantityStepper({
@@ -17,12 +19,20 @@ export function QuantityStepper({
   label,
   min = 0,
   max = MAX_QUANTITY,
+  size = 'md',
 }: QuantityStepperProps) {
+  const button = cn(
+    'grid cursor-pointer place-items-center rounded-full hover:bg-ink/5 disabled:opacity-30',
+    size === 'lg' ? 'size-12' : 'size-8',
+  )
   return (
     <div
       role="group"
       aria-label={label}
-      className="inline-flex items-center rounded-full ring-1 ring-line"
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full bg-surface ring-1 ring-line',
+        size === 'lg' && 'h-14 px-1',
+      )}
     >
       <button
         type="button"
@@ -31,12 +41,12 @@ export function QuantityStepper({
         onClick={() => {
           onChange(value - 1)
         }}
-        className="grid size-9 cursor-pointer place-items-center rounded-full hover:bg-ink/5 disabled:opacity-30"
+        className={button}
       >
         <Icon name="minus" className="size-4" />
       </button>
       <span
-        className="relative grid w-7 place-items-center overflow-hidden tabular-nums"
+        className="relative grid w-7 place-items-center overflow-hidden font-mono text-sm"
         aria-live="polite"
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -58,7 +68,7 @@ export function QuantityStepper({
         onClick={() => {
           onChange(value + 1)
         }}
-        className="grid size-9 cursor-pointer place-items-center rounded-full hover:bg-ink/5 disabled:opacity-30"
+        className={button}
       >
         <Icon name="plus" className="size-4" />
       </button>

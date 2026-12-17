@@ -29,7 +29,7 @@ function StatusControls({ orderId, status }: { orderId: number; status: OrderSta
   if (next.length === 0) {
     return (
       <section className="rounded-3xl bg-surface p-6 ring-1 ring-line sm:p-8">
-        <h2 className="font-display text-xl">Status</h2>
+        <h2 className="headline text-xl">Status</h2>
         <p className="mt-2 text-muted">
           Zamówienie jest zakończone ({ORDER_STATUS_LABELS[status].toLowerCase()}).
         </p>
@@ -39,7 +39,7 @@ function StatusControls({ orderId, status }: { orderId: number; status: OrderSta
 
   return (
     <section className="space-y-4 rounded-3xl bg-surface p-6 ring-1 ring-line sm:p-8">
-      <h2 className="font-display text-xl">Zmień status</h2>
+      <h2 className="headline text-xl">Zmień status</h2>
       <Alert>{update.error?.message}</Alert>
       <TextField
         label="Notatka (opcjonalnie)"

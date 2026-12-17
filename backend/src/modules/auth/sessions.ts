@@ -1,12 +1,8 @@
-import { createHash, randomBytes } from 'node:crypto'
-
 import { type Database, now } from '../../db/database.ts'
+import { createToken, hashToken } from '../../lib/tokens.ts'
 
 export const SESSION_COOKIE = 'lumora_session'
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
-
-/** Only a hash of the token is stored, so a leaked database cannot be used to hijack sessions. */
-const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url')
 
 export function createSessionStore(db: Database) {
   const insert = db.prepare(
@@ -15,10 +11,11 @@ export function createSessionStore(db: Database) {
   const find = db.prepare('SELECT user_id, expires_at FROM sessions WHERE id = ?')
   const remove = db.prepare('DELETE FROM sessions WHERE id = ?')
   const removeExpired = db.prepare('DELETE FROM sessions WHERE expires_at < ?')
+  const removeOthers = db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?')
 
   return {
     create(userId: number): string {
-      const token = randomBytes(32).toString('base64url')
+      const token = createToken()
       const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString()
       insert.run(hashToken(token), userId, expiresAt, now())
       return token
@@ -36,6 +33,10 @@ export function createSessionStore(db: Database) {
     },
     destroy(token: string) {
       remove.run(hashToken(token))
+    },
+    /** Signs the user out everywhere except the session making the request. */
+    destroyOthers(userId: number, currentToken: string) {
+      removeOthers.run(userId, hashToken(currentToken))
     },
     purgeExpired() {
       removeExpired.run(now())

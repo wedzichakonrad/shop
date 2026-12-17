@@ -16,13 +16,24 @@ export function openDatabase(path: string): Database {
   return db
 }
 
-function migrate(db: Database) {
+export function migrate(db: Database) {
   const row = db.prepare('PRAGMA user_version').get() as { user_version: number }
-  for (let version = row.user_version; version < MIGRATIONS.length; version++) {
-    transaction(db, () => {
-      db.exec(MIGRATIONS[version] ?? '')
-      db.exec(`PRAGMA user_version = ${version + 1}`)
-    })
+  if (row.user_version >= MIGRATIONS.length) return
+
+  // Table rebuilds must not cascade deletes into child tables. This pragma is ignored inside a
+  // transaction, so it is toggled around them, and integrity is checked before turning it back on.
+  db.exec('PRAGMA foreign_keys = OFF')
+  try {
+    for (let version = row.user_version; version < MIGRATIONS.length; version++) {
+      transaction(db, () => {
+        db.exec(MIGRATIONS[version] ?? '')
+        const violations = db.prepare('PRAGMA foreign_key_check').all()
+        if (violations.length > 0) throw new Error(`Migration ${version + 1} broke foreign keys`)
+        db.exec(`PRAGMA user_version = ${version + 1}`)
+      })
+    }
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON')
   }
 }
 

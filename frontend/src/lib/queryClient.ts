@@ -22,6 +22,8 @@ export const queryKeys = {
   product: (slug: string) => ['products', slug] as const,
   myOrders: ['orders', 'mine'] as const,
   order: (id: number) => ['orders', id] as const,
+  favorites: ['account', 'favorites'] as const,
+  addresses: ['account', 'addresses'] as const,
   adminOrders: (status?: string) => ['admin', 'orders', status ?? 'all'] as const,
   adminOrder: (id: number) => ['admin', 'orders', 'detail', id] as const,
   adminStats: ['admin', 'stats'] as const,
